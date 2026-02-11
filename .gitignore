@@ -1,0 +1,110 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Environment files (keep examples, ignore actual)
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.development
+!.env.production
+!.env.test
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by testing tools
+coverage/
+.nyc_output/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Authentication keys (NEVER commit these)
+keys/
+auth-keys/
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# SSL certificates
+certs/
+ssl/
+
+# Uploaded files
+public/uploads/
+uploads/
+temp/
+
+# Export files
+exports/
+
+# Lock files (optional - some prefer to commit)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Claude Code
+.claude*
+
+# PM2
+ecosystem.config.cjs
+.pm2/
+
+# Docker
+docker-compose.override.yml
+
+# Sequelize
+.sequelizerc
+
+# Test artifacts
+.jest/
+__snapshots__/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Misc
+*.bak
+*.backup

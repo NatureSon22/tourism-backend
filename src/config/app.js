@@ -1,0 +1,82 @@
+import cors from "cors";
+import express from "express";
+import morgan from "morgan";
+import passport from "passport";
+import {
+  csrfErrorHandler,
+  csrfProtection,
+  csrfTokenHandler,
+  validateOrigin,
+} from "../middlewares/csrf.js";
+import configurePassport from "../middlewares/passport.jwt.config.js";
+import { requestIdMiddleware } from "../middlewares/requestId.js";
+import { responseWrapper } from "../middlewares/wrapResponses.js";
+import router from "../routes/router.js";
+import globalErrorHandler from "../util/APIError.js";
+import Database from "./database.js";
+
+// Create Express application
+const app = express();
+const db = new Database();
+await db.initialize();
+
+// ============================================
+// MIDDLEWARE
+// ============================================
+configurePassport(db);
+app.use(passport.initialize());
+
+// Request ID - must be early so all middleware/routes can access req.requestId
+app.use(requestIdMiddleware);
+
+// Body parsers
+app.use(express.json());
+app.use(express.json({ limit: "10kb" }));
+app.use(express.urlencoded({ extended: true }));
+app.use(cors()); // TODO: Enhance CORS configuration for production use (restrict origins, methods, etc.)
+app.use(morgan("dev"));
+
+// ============================================
+// Response wrapper middleware
+// ============================================
+app.use(responseWrapper);
+
+// ============================================
+// CSRF
+// ============================================
+app.use(validateOrigin);
+app.use(csrfProtection);
+app.get("/api/csrf-token", csrfTokenHandler);
+
+// ============================================
+// ROUTES
+// ============================================
+app.use((req, res, next) => {
+  req.db = db; // Make the database instance available in controllers via req.db
+  next();
+});
+app.use("/api", router);
+
+// ============================================
+// 404 HANDLER
+// ============================================
+
+// This runs if no route matched the request
+app.use((req, res) => {
+  res.sendError(
+    "Endpoint not found",
+    { path: req.originalUrl },
+    404,
+    "RESOURCE_NOT_FOUND",
+  );
+});
+
+// ============================================
+// GLOBAL ERROR HANDLER
+// ============================================
+app.use(csrfErrorHandler);
+app.use(globalErrorHandler);
+
+// Export the app
+export default app;
+export { db };
