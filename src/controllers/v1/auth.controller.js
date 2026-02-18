@@ -36,7 +36,7 @@ router.post(
       [email],
     );
 
-    if (existing && (existing.length > 0 || existing.id)) {
+    if (existing && (existing?.length > 0 || existing.id)) {
       return res.sendError(
         "Email is already registered",
         null,
@@ -49,7 +49,7 @@ router.post(
     const { hash, salt } = await hashPassword(password);
 
     // Insert the new user
-    const [result] = await req.db.query("INSERT INTO users SET ?", {
+    const result = await req.db.query("INSERT INTO users SET ?", {
       name,
       email,
       password: hash,
@@ -87,7 +87,6 @@ router.post(
       "SELECT id, name, email, password, salt, status FROM users WHERE email = ?",
       [email],
     );
-    const user = Array.isArray(rows) ? rows[0] : rows;
 
     if (!user) {
       return res.sendError(
@@ -97,6 +96,7 @@ router.post(
         "INVALID_CREDENTIALS",
       );
     }
+    const user = rows;
 
     // Verify password
     const isMatch = await comparePassword(password, user.password, user.salt);

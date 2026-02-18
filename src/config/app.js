@@ -20,8 +20,16 @@ const app = express();
 const db = new Database();
 await db.initialize();
 
+
+// Configure trust proxy to get real client IP behind reverse proxy
+// Trust loopback, linklocal, and uniquelocal addresses
+// Adjust based on your infrastructure (nginx, load balancer, etc.)
+// app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
+app.set("trust proxy", 1);
+
+
 // ============================================
-// MIDDLEWARE
+// PASSPORT CONFIGURATION
 // ============================================
 configurePassport(db);
 app.use(passport.initialize());
@@ -30,11 +38,23 @@ app.use(passport.initialize());
 app.use(requestIdMiddleware);
 
 // Body parsers
-app.use(express.json());
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true }));
-app.use(cors()); // TODO: Enhance CORS configuration for production use (restrict origins, methods, etc.)
-app.use(morgan("dev"));
+
+// Misc server settings
+app.set("json spaces", 2);
+app.set("case sensitive routing", false);
+app.set("strict routing", true);
+app.set("x-powered-by", false);
+
+// TODO: Enhance CORS configuration for production use (restrict origins, methods, etc.)
+app.use(cors());
+
+
+app.use(morgan("dev")); // TODO: Replace with a more robust logging solution for production (e.g., Winston, Bunyan) and configure log levels, formats, and transports
+
+
+
 
 // ============================================
 // Response wrapper middleware
