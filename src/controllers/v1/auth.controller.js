@@ -87,7 +87,6 @@ router.post(
       "SELECT id, name, email, password, salt, status FROM users WHERE email = ?",
       [email],
     );
-
     if (!user) {
       return res.sendError(
         "Invalid email or password",
@@ -127,5 +126,20 @@ router.get(
     res.sendSuccess("Success", req.user);
   }),
 );
+
+router.post("",catchAsync(async (req, res) => {
+  
+  const conn = await req.db.beginTransaction();
+  try {
+    // Simulate some database operations
+    await conn.query("SELECT 1");
+    await conn.query("SELECT 2");
+    await conn.commit(conn);
+  } catch (error) {
+    await req.db.rollback(conn);
+    return res.sendError("Database operation failed", null, 500, "DB_ERROR");
+  }
+  res.sendSuccess("Auth endpoint is working");
+}));
 
 export default router;
