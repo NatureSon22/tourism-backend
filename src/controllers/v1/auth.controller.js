@@ -1,10 +1,13 @@
 import { Router } from "express";
 import jwt from "jsonwebtoken";
+import fs from "fs";
+import path from "path";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
 
 const router = Router();
+
 const privateKey = fs.readFileSync(
   path.resolve(`${process.env.jwtAuthPrivatePath}`),
   "utf-8",
@@ -81,13 +84,16 @@ router.post(
         "VALIDATION_FAILED",
       );
     }
-
+    
     // Find user by email
     const [rows] = await req.db.query(
       "SELECT id, name, email, password, salt, status FROM users WHERE email = ?",
       [email],
+      
     );
-    if (!user) {
+  
+    // ✅ First check rows
+    if (!rows || rows.length === 0) {
       return res.sendError(
         "Invalid email or password",
         null,
@@ -95,9 +101,10 @@ router.post(
         "INVALID_CREDENTIALS",
       );
     }
+    console.log(rows);
     const user = rows;
-
     // Verify password
+    console.log("USER:", user);
     const isMatch = await comparePassword(password, user.password, user.salt);
 
     if (!isMatch) {

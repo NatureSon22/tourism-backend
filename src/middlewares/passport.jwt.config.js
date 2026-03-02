@@ -11,7 +11,7 @@ const publicKey = fs.readFileSync(
 const configurePassport = (db) => {
   const opts = {
     jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-    secretOrKey: process.env.JWT_SECRET,
+    secretOrKey: publicKey,
     algorithms: ["RS256"], // TODO: Use OpenSSL to generate RSA keys for better security
   };
 

@@ -1,6 +1,7 @@
 import "dotenv/config";
 
 import app, { db } from "./config/app.js";
+import router from "./routes/router.js"; 
 
 // Get port from environment or use default
 const PORT = process.env.PORT || 3000;

@@ -1,4 +1,4 @@
-import { error, success } from "../utils/responses.js"; // Importing success and error response utilities
+import { error, success } from "../util/responses.js"; // Importing success and error response utilities
 
 // Middleware function to wrap response methods for success and error responses
 export const responseWrapper = (req, res, next) => {

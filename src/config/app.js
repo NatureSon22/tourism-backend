@@ -75,7 +75,7 @@ app.use((req, res, next) => {
   req.db = db; // Make the database instance available in controllers via req.db
   next();
 });
-app.use("/api", router);
+app.use(router);
 
 // ============================================
 // 404 HANDLER

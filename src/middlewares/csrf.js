@@ -1,6 +1,6 @@
 import { doubleCsrf } from "csrf-csrf";
 import crypto from "node:crypto";
-import APIError from "../utils/APIError.js";
+import APIError from "../util/APIError.js";
 const csrfSecret =
   process.env.CSRF_SECRET ||
   "change-this-secret-in-production-to-random-32-chars";
