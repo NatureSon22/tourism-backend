@@ -17,6 +17,7 @@ module.exports = {
           is_super_admin: true,
           created_at: new Date(),
           updated_at: new Date(),
+          salt: crypto.randomBytes(16).toString("hex"),
         },
       ]);
         },
