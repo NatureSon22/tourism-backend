@@ -1,14 +1,11 @@
 import { doubleCsrf } from "csrf-csrf";
 import crypto from "node:crypto";
 import APIError from "../util/APIError.js";
-const csrfSecret =
-  process.env.CSRF_SECRET ||
-  "change-this-secret-in-production-to-random-32-chars";
 
-if (
-  csrfSecret === "change-this-secret-in-production-to-random-32-chars" &&
-  process.env.NODE_ENV === "production"
-) {
+const csrfSecret = process.env.CSRF_SECRET;
+const isProduction = process.env.NODE_ENV === "production";
+
+if (!csrfSecret && isProduction) {
   throw new Error("CSRF_SECRET must be set in production environment");
 }
 
@@ -16,7 +13,6 @@ if (
 // Cookie Configuration
 // ============================================================================
 
-const isProduction = process.env.NODE_ENV === "production";
 const allowCrossSite = process.env.ALLOW_CROSS_SITE_CSRF === "true";
 const forceSecure = process.env.COOKIE_SECURE === "true";
 
