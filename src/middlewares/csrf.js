@@ -209,6 +209,12 @@ export const generateCsrfToken = generateToken;
 export const csrfTokenHandler = (req, res) => {
   const token = generateToken(req, res);
 
+  req.logger?.info({
+    event: "CSRF_TOKEN_GENERATED",
+    ip: req.ip,
+    path: req.originalUrl,
+  });
+
   // Set the cookie (automatically handled by generateToken)
   return res.sendSuccess(
     "CSRF token generated. Include this in x-csrf-token header for state-changing requests.",

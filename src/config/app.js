@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
-import morgan from "morgan";
+import cookieParser from "cookie-parser";
+import requestLogger from "../middlewares/logger.middleware.js";
 import passport from "passport";
 import {
   csrfErrorHandler,
@@ -14,6 +15,7 @@ import { responseWrapper } from "../middlewares/wrapResponses.js";
 import router from "../routes/router.js";
 import globalErrorHandler from "../util/APIError.js";
 import Database from "./database.js";
+
 
 // Create Express application
 const app = express();
@@ -50,10 +52,7 @@ app.set("x-powered-by", false);
 // TODO: Enhance CORS configuration for production use (restrict origins, methods, etc.)
 app.use(cors());
 
-
-app.use(morgan("dev")); // TODO: Replace with a more robust logging solution for production (e.g., Winston, Bunyan) and configure log levels, formats, and transports
-
-
+app.use(requestLogger);
 
 
 // ============================================
@@ -65,8 +64,10 @@ app.use(responseWrapper);
 // CSRF
 // ============================================
 app.use(validateOrigin);
+app.use(cookieParser());
 app.use(csrfProtection);
 app.get("/api/csrf-token", csrfTokenHandler);
+
 
 // ============================================
 // ROUTES

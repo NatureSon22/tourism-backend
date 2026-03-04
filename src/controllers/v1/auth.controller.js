@@ -74,8 +74,10 @@ router.post(
 router.post(
   "/login",
   catchAsync(async (req, res) => {
+    
     const { email, password } = req.body;
-
+    
+    console.log(email, password)
     if (!email || !password) {
       return res.sendError(
         "Email and password are required",
@@ -101,10 +103,9 @@ router.post(
         "INVALID_CREDENTIALS",
       );
     }
-    console.log(rows);
+    
     const user = rows;
     // Verify password
-    console.log("USER:", user);
     const isMatch = await comparePassword(password, user.password, user.salt);
 
     if (!isMatch) {
