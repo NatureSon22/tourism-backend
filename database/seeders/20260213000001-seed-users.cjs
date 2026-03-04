@@ -1,31 +1,28 @@
 "use strict";
 
-/** @type {import('sequelize-cli').Migration} */
+const argon2 = require("argon2");
+const crypto = require("crypto");
+
+/** @type {import('sequelize-cli').Seeder} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    await queryInterface.bulkInsert("users", [
-      {
-        name: "John Doe",
-        email: "john@example.com",
-        status: "active",
-        created_at: new Date(),
-      },
-      {
-        name: "Jane Smith",
-        email: "jane@example.com",
-        status: "active",
-        created_at: new Date(),
-      },
-      {
-        name: "Bob Wilson",
-        email: "bob@example.com",
-        status: "pending",
-        created_at: new Date(),
-      },
-    ]);
-  },
 
-  async down(queryInterface, Sequelize) {
-    await queryInterface.bulkDelete("users", null, {});
-  },
-};
+    const PWhash = await argon2.hash("tourpass") 
+      await queryInterface.bulkInsert("users", [
+        {
+          id: crypto.randomUUID(),
+          email: "toursupadmin@gmail.com",
+          password_hash: PWhash,
+          status: "ACTIVE",
+          is_super_admin: true,
+          created_at: new Date(),
+          updated_at: new Date(),
+        },
+      ]);
+        },
+        async down(queryInterface, Sequelize) {
+          await queryInterface.bulkDelete("users", {
+            email: "toursupadmin@gmail.com",
+          }, {});
+        }
+      }
