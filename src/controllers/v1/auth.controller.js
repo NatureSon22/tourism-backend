@@ -5,6 +5,11 @@ import path from "path";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
+import { validateBody } from "../../util/validation.js";
+import { registerSchema, loginSchema } from "../../validations/auth.schema.js";
+import { v4 as uuidv4 } from "uuid";
+import { loginLimiter } from "../../middlewares/rateLimit.js";
+
 
 const router = Router();
 
@@ -22,17 +27,9 @@ const signToken = (userId) => {
 
 router.post(
   "/register",
+  validateBody(registerSchema),
   catchAsync(async (req, res) => {
-    const { name, email, password } = req.body;
-
-    if (!name || !email || !password) {
-      return res.sendError(
-        "Name, email, and password are required",
-        null,
-        400,
-        "VALIDATION_FAILED",
-      );
-    }
+    const { email, password } = req.body;
 
     const [existing] = await req.db.query(
       "SELECT id FROM users WHERE email = ?",
@@ -51,20 +48,22 @@ router.post(
     // Hash the password
     const { hash, salt } = await hashPassword(password);
 
+    const id = uuidv4();
+
     // Insert the new user
     const result = await req.db.query("INSERT INTO users SET ?", {
-      name,
+      id,
       email,
-      password: hash,
+      password_hash: hash,
       salt,
-      status: "active",
+      status: "ACTIVE",
     });
 
     const token = signToken(result.insertId);
 
     res.sendSuccess(
       "Registration successful",
-      { user: { id: result.insertId, name, email }, token },
+      { user: { id: result.insertId, email }, token },
       201,
     );
   }),
@@ -73,22 +72,15 @@ router.post(
 // POST /auth/login - Log in with email and password
 router.post(
   "/login",
+  loginLimiter,
+  validateBody(loginSchema),
   catchAsync(async (req, res) => {
     
     const { email, password } = req.body;
     
-    if (!email || !password) {
-      return res.sendError(
-        "Email and password are required",
-        null,
-        400,
-        "VALIDATION_FAILED",
-      );
-    }
-    
     // Find user by email
     const [rows] = await req.db.query(
-      "SELECT id, name, email, password, salt, status FROM users WHERE email = ?",
+      "SELECT id, email, password_hash, salt, status FROM users WHERE email = ?",
       [email],
       
     );
@@ -105,7 +97,7 @@ router.post(
     
     const user = rows;
     // Verify password
-    const isMatch = await comparePassword(password, user.password, user.salt);
+    const isMatch = await comparePassword(password, user.password_hash, user.salt);
 
     if (!isMatch) {
       return res.sendError(
@@ -116,10 +108,28 @@ router.post(
       );
     }
 
+    if (user.status === "SUSPENDED") {
+      return res.sendError(
+        "Your account has been suspended. Please contact support.",
+        null,
+        403,
+        "ACCOUNT_SUSPENDED"
+      );
+    }
+
+    if (user.status === "DELETED") {
+      return res.sendError(
+        "Account not found.",
+        null,
+        404,
+        "ACCOUNT_NOT_FOUND"
+      );
+    }
+
     const token = signToken(user.id);
 
     res.sendSuccess("Login successful", {
-      user: { id: user.id, name: user.name, email: user.email },
+      user: { id: user.id, email: user.email },
       token,
     });
   }),

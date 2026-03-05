@@ -2,6 +2,7 @@ import cors from "cors";
 import express from "express";
 import cookieParser from "cookie-parser";
 import passport from "passport";
+import helmet from "helmet";
 import {
   csrfErrorHandler,
   csrfProtection,
@@ -16,6 +17,7 @@ import { corsOptions } from "../config/cors.js";
 import router from "../routes/router.js";
 import globalErrorHandler from "../util/APIError.js";
 import Database from "./database.js";
+import { apiLimiter } from "../middlewares/rateLimit.js";
 
 
 // Create Express application
@@ -23,6 +25,10 @@ const app = express();
 const db = new Database();
 await db.initialize();
 
+app.use(helmet({contentSecurityPolicy: false}));
+
+// Rate limiter to prevent brute-forcing attacks, spams, etc.
+app.use(apiLimiter);
 
 // Configure trust proxy to get real client IP behind reverse proxy
 // Trust loopback, linklocal, and uniquelocal addresses

@@ -20,7 +20,7 @@ const configurePassport = (db) => {
     new JwtStrategy(opts, async (jwt_payload, done) => {
       try {
         const [rows] = await db.query(
-          `SELECT id, name, email, status FROM users WHERE id = ?`,
+          `SELECT id, email, status FROM users WHERE id = ?`,
           [jwt_payload.userId],
         );
         const user = rows?.[0] ?? rows;
