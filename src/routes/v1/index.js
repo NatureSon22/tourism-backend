@@ -13,9 +13,6 @@ import { authenticate } from "../../middlewares/authenticate.js";
 
 const router = Router();
 
-// this will run for all routes below
-// disable this and import authenticate in specific routes if you want some public endpoints
-// router.use(authenticate);
 
 router.use("/auth", authRoutes);
 

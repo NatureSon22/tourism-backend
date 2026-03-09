@@ -70,7 +70,7 @@ router.post(
   }),
 );
 
-// POST /auth/login - Log in with email and password
+
 router.post(
   "/login",
   catchAsync(async (req, res) => {
