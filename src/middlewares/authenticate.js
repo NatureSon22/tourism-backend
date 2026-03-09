@@ -21,7 +21,6 @@ export const authenticate = (req, res, next) => {
 };
 
 /**
- * Middleware to check if user has specific permission
  * @param {string} permissionSlug
  */
 export const requirePermission = (permissionSlug) => {
@@ -30,12 +29,11 @@ export const requirePermission = (permissionSlug) => {
       const user = req.user;
 
       if (!user) {
-        throw new APIError("User not authenticated", 401, "UNAUTHORIZED");
+        throw new APIError("User not Permitted", 401, "UNAUTHORIZED");
       }
       if (user.is_super_admin) {
         return next();
       }
-
 
       const query = `
         SELECT 1
