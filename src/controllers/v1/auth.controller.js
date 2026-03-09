@@ -94,7 +94,7 @@ router.post(
       
     );
   
-    // ✅ First check rows
+    
     if (!rows || rows.length === 0) {
       return res.sendError(
         "Invalid email or password",
