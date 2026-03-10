@@ -11,7 +11,7 @@ module.exports = {
         allowNull: false,
       },
       user_id: {
-        type: Sequeslize.UUID,
+        type: Sequelize.UUID,
         allowNull: false,
         unique: true, 
         references: { model: "users", key: "id" },
@@ -34,7 +34,7 @@ module.exports = {
       allowNull: false,
     },
     user_id: {
-      type: Sequeslize.UUID,
+      type: Sequelize.UUID,
       allowNull: false,
       unique: true, 
       references: { model: "users", key: "id" },

@@ -12,7 +12,6 @@ import { sendResetEmail } from "../../util/email.js";
 import { loginLimiter } from "../../middlewares/rateLimit.js";
 import { ref } from "process";
 
-
 const router = Router();
 
 const privateKey = fs.readFileSync(
@@ -64,17 +63,18 @@ router.post(
 
     const id = uuidv4();
 
+    const refreshToken = signRefreshToken(id);
     // Insert the new user
     const result = await req.db.query("INSERT INTO users SET ?", {
       id,
       email,
       password_hash: hash,
       salt,
+      refresh_token: refreshToken,
       status: "ACTIVE",
     });
 
     const accessToken = signAccessToken(id);
-    const refreshToken = signRefreshToken(id);
 
     res.sendSuccess(
       "Registration successful",
@@ -83,7 +83,6 @@ router.post(
     );
   }),
 );
-
 
 router.post(
   "/login",
@@ -236,39 +235,87 @@ router.post(
       return res.sendError("Email is required", null, 400, "BAD_REQUEST");
     }
 
+    // 1. Find user by email
     const [rows] = await req.db.query(
       "SELECT id, email, status FROM users WHERE email = ?",
       [email]
     );
+    console.log(rows);
 
-    if (rows && rows.length > 0) {
-      const user = rows[0];
+    // Only process if user exists and is active
+    if (rows) {
+      const user = rows;
+      console.log("user");
 
       if (user.status === "ACTIVE") {
+        // 2. Generate a short-lived reset token (15 minutes)
         const resetToken = jwt.sign(
           { userId: user.id, purpose: "PASSWORD_RESET" },
           privateKey,
           { expiresIn: "15m", algorithm: "RS256" }
         );
 
-        // OPTIONAL BUT RECOMMENDED: Save this token or its hash to the database 
-        // to invalidate it after use or verify it later.
-        // await req.db.query("UPDATE users SET reset_token = ? WHERE id = ?", [resetToken, user.id]);
+        // 3. Store the token in the DB
+        await req.db.query(
+          "UPDATE users SET reset_token = ? WHERE id = ?",
+          [resetToken, user.id]
+        );
 
-        // TODO: Integrate your email service here (e.g., Nodemailer, SendGrid, AWS SES)
-        // const resetLink = `https://yourfrontend.com/reset-password?token=${resetToken}`;
-        // await emailService.sendPasswordReset(user.email, resetLink);
+        // 4. Construct the frontend reset link and send email
+        const resetLink = `${process.env.FRONTEND_URL}/api/v1/auth/reset-password?token=${resetToken}`;
         
-        console.log(`[Dev] Password reset token for ${user.email}: ${resetToken}`);
+        try {
+          await sendResetEmail(user.email, resetLink);  
+          console.log(user.email);
+          console.log(`[Dev] Password reset email sent to ${user.email}`);
+        } catch (emailErr) {
+          console.error("Failed to send reset email:", emailErr);
+        }
       }
     }
 
-    // Always return a generic success message to prevent email enumeration
+    // 5. Always return a generic success message to prevent email enumeration (security best practice)
     res.sendSuccess(
       "If an account with that email exists, a password reset link has been sent.",
       null,
       200
     );
+  })
+);
+
+router.post(
+  "/reset-password",
+  catchAsync(async (req, res) => {
+    const { token, newPassword } = req.body;
+
+    if (!token || !newPassword) {
+      return res.sendError("Token and new password are required", null, 400);
+    }
+
+    try {
+      const decoded = jwt.verify(token, publicKey, { algorithms: ["RS256"] });
+
+      const [rows] = await req.db.query(
+        "SELECT id, reset_token FROM users WHERE id = ?",
+        [decoded.userId]
+      );
+
+      const user = rows;
+      if (!user || user.reset_token !== token) {
+        return res.sendError("Invalid or expired reset token", null, 401);
+      }
+
+      const { hash, salt } = await hashPassword(newPassword);
+
+      await req.db.query(
+        "UPDATE users SET password_hash = ?, salt = ?, reset_token = NULL WHERE id = ?",
+        [hash, salt, user.id]
+      );
+
+      res.sendSuccess("Password has been reset successfully. You can now log in.");
+    } catch (err) {
+      return res.sendError("Invalid or expired token", null, 401);
+    }
   })
 );
 
