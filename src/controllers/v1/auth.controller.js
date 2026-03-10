@@ -1,7 +1,5 @@
 import { Router } from "express";
 import jwt from "jsonwebtoken";
-import fs, { access } from "fs";
-import path from "path";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
@@ -9,34 +7,13 @@ import { validateBody } from "../../util/validation.js";
 import { registerSchema, loginSchema } from "../../validations/auth.schema.js";
 import { v4 as uuidv4 } from "uuid";
 import { sendResetEmail } from "../../util/email.js";
+import { signAccessToken, signRefreshToken } from "../../middlewares/generateToken.js";
+import { privateKey, publicKey } from "../../middlewares/keys.middleware.js";
 import { loginLimiter } from "../../middlewares/rateLimit.js";
 import { ref } from "process";
+import { uuid } from "zod";
 
 const router = Router();
-
-const privateKey = fs.readFileSync(
-  path.resolve(`${process.env.jwtAuthPrivatePath}`),
-  "utf-8",
-);
-
-const publicKey = fs.readFileSync(
-  path.resolve(`${process.env.jwtAuthPublicPath}`),
-  "utf-8",
-);
-
-const signAccessToken = (userId) => {
-  return jwt.sign({ userId }, privateKey, {
-    expiresIn: process.env.JWT_EXPIRES_IN || "24h",
-    algorithm: "RS256",
-  });
-};
-
-const signRefreshToken = (userId) => {
-  return jwt.sign({ userId }, privateKey, {
-    expiresIn: "7d",
-    algorithm: "RS256",
-  });
-};
 
 router.post(
   "/register",

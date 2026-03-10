@@ -2,6 +2,8 @@
 
 const argon2 = require("argon2");
 const crypto = require("crypto");
+const jwt = require("jsonwebtoken");
+const { signRefreshToken } = require("../../src/middlewares/generateToken");
 
 /** @type {import('sequelize-cli').Seeder} */
 module.exports = {
@@ -17,6 +19,7 @@ module.exports = {
     const PusermanagementID = crypto.randomUUID();
     const PmanageCategoryID = crypto.randomUUID();
     const PmanageListingID = crypto.randomUUID();
+    const refreshToken = signRefreshToken(crypto.randomUUID());
 
     // LFSEEDUSERS  
     await queryInterface.bulkInsert("users", [
@@ -29,6 +32,7 @@ module.exports = {
         created_at: new Date(),
         updated_at: new Date(),
         salt: crypto.randomBytes(16).toString("hex"),
+        refresh_token: refreshToken,
       },
       {
         id: crypto.randomUUID(),
@@ -39,6 +43,7 @@ module.exports = {
         created_at: new Date(),
         updated_at: new Date(),
         salt: crypto.randomBytes(16).toString("hex"),
+        refresh_token: refreshToken,
       },
       {
         id: admin1ID,
@@ -49,6 +54,7 @@ module.exports = {
         created_at: new Date(),
         updated_at: new Date(),
         salt: crypto.randomBytes(16).toString("hex"),
+        refresh_token: refreshToken,
       },
       {
         id: admin2ID,
@@ -59,6 +65,7 @@ module.exports = {
         created_at: new Date(),
         updated_at: new Date(),
         salt: crypto.randomBytes(16).toString("hex"),
+        refresh_token: refreshToken,
       }
     ]);
     // LFSEEDROLES
