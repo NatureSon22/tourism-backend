@@ -1,8 +1,8 @@
 import cors from "cors";
 import express from "express";
 import cookieParser from "cookie-parser";
-import requestLogger from "../middlewares/logger.middleware.js";
 import passport from "passport";
+import helmet from "helmet";
 import {
   csrfErrorHandler,
   csrfProtection,
@@ -10,11 +10,14 @@ import {
   validateOrigin,
 } from "../middlewares/csrf.js";
 import configurePassport from "../middlewares/passport.jwt.config.js";
+import requestLogger from "../middlewares/logger.middleware.js";
 import { requestIdMiddleware } from "../middlewares/requestId.js";
 import { responseWrapper } from "../middlewares/wrapResponses.js";
+import { corsOptions } from "../config/cors.js";
 import router from "../routes/router.js";
 import globalErrorHandler from "../util/APIError.js";
 import Database from "./database.js";
+import { apiLimiter } from "../middlewares/rateLimit.js";
 
 
 // Create Express application
@@ -22,6 +25,10 @@ const app = express();
 const db = new Database();
 await db.initialize();
 
+app.use(helmet({contentSecurityPolicy: false}));
+
+// Rate limiter to prevent brute-forcing attacks, spams, etc.
+app.use(apiLimiter);
 
 // Configure trust proxy to get real client IP behind reverse proxy
 // Trust loopback, linklocal, and uniquelocal addresses
@@ -49,9 +56,10 @@ app.set("case sensitive routing", false);
 app.set("strict routing", true);
 app.set("x-powered-by", false);
 
-// TODO: Enhance CORS configuration for production use (restrict origins, methods, etc.)
-app.use(cors());
+// CORS configuration for production use (restrict origins, methods, etc.)
+app.use(cors(corsOptions));
 
+// Logger Config for production use (level, method, status, etc.)
 app.use(requestLogger);
 
 

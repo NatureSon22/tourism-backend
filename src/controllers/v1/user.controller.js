@@ -7,15 +7,20 @@
 
 import { Router } from "express";
 import { catchAsync } from "../../util/catchAsync.js";
+import { comparePassword, hashPassword } from "../../util/hashing.js";
+import { v4 as uuidv4 } from "uuid";
+import { validateBody, validateQuery } from "../../util/validation.js";
+import { createUserSchema, updateUserSchema, getUsersQuerySchema } from "../../validations/user.schema.js";
 
 const router = Router();
 
 // GET /users - Get all users
 router.get(
   "/",
+  validateQuery(getUsersQuerySchema),
   catchAsync(async (req, res) => {
     const [rows] = await req.db.query(
-      "SELECT id, name, email, status, created_at FROM users",
+      "SELECT id, email, status, created_at FROM users",
     );
 
     res.sendSuccess("Success", rows);
@@ -28,7 +33,7 @@ router.get(
   catchAsync(async (req, res) => {
     const { id } = req.params;
     const rows = await req.db.query(
-      "SELECT id, name, email, status, created_at FROM users WHERE id = ?",
+      "SELECT id, email, status, created_at FROM users WHERE id = ?",
       [id],
     );
 
@@ -43,14 +48,37 @@ router.get(
 // POST /users - Create a new user
 router.post(
   "/",
+  validateBody(createUserSchema),
   catchAsync(async (req, res) => {
-    const { name, email, status } = req.body;
+    const { email, status, password } = req.body;
+
+    const { hash, salt } = await hashPassword(password);
+
+    const id = uuidv4();
+
     const obj = {
-      name,
+      id,
       email,
-      status: status || "active",
+      status: status,
+      password_hash: hash,
+      salt,
     };
-    const [result] = await req.db.query(
+
+    const [existing] = await req.db.query(
+      "SELECT id FROM users WHERE email = ?",
+      [email],
+    );
+
+    if (existing && (existing?.length > 0 || existing.id)) {
+      return res.sendError(
+        "Email is already registered",
+        null,
+        409,
+        "DUPLICATE_ENTRY",
+      );
+    }
+
+    const result = await req.db.query(
       `
       INSERT INTO users SET ?
     `,
@@ -59,7 +87,7 @@ router.post(
 
     res.sendSuccess(
       "User created successfully",
-      { id: result.insertId, name, email, status: status || "active" },
+      { id: result.insertId, email, status: status},
       201,
     );
   }),
@@ -68,36 +96,56 @@ router.post(
 // POST /users/register - Create user with transaction
 router.post(
   "/register",
-  catchAsync(async (req, res) => {
+  catchAsync(async (req, res, next) => {
     const connection = await req.db.beginTransaction();
 
     try {
-      const { name, email } = req.body;
+      const { email, password } = req.body;
+
+      const { hash, salt } = await hashPassword(password);
+
+      const id = uuidv4();
+
+      const [existing] = await req.db.query(
+        "SELECT id FROM users WHERE email = ?",
+        [email],
+      );
+
+      if (existing && (existing?.length > 0 || existing.id)) {
+        return res.sendError(
+          "Email is already registered",
+          null,
+          409,
+          "DUPLICATE_ENTRY",
+        );
+      }
 
       const [insertResult] = await connection.query(
         `
       INSERT INTO users SET ?
     `,
         {
-          name,
+          id,
           email,
-          status: "pending",
+          status: "PENDING",
+          password_hash: hash,
+          salt
         },
       );
-      const newUserId = insertResult.insertId;
+      const newUserId = id;
 
       const updateSql = `
       UPDATE users
-      SET status = 'verified'
+      SET status = 'ACTIVE'
       WHERE id = ?
-    `;
+    `;  
       await connection.query(updateSql, [newUserId]);
 
       await req.db.commit(connection);
 
       res.sendSuccess(
         "User created and verified successfully",
-        { id: newUserId, name, email, status: "verified" },
+        { id: newUserId, email, status: "ACTIVE" },
         201,
       );
     } catch (error) {
@@ -110,9 +158,18 @@ router.post(
 // PUT /users/:id - Update a user
 router.put(
   "/:id",
+  validateBody(updateUserSchema),
   catchAsync(async (req, res) => {
     const { id } = req.params;
-    const { name, email, status } = req.body;
+    const { email, status } = req.body;
+
+    const updateData = {};
+    if (email !== undefined) updateData.email = email;
+    if (status !== undefined) updateData.status = status;
+
+    if (Object.keys(updateData).length === 0) {
+      return res.sendError("No fields provided to update", 400);
+    }
 
     const result = await req.db.query(
       `
@@ -120,21 +177,14 @@ router.put(
       SET ?
       WHERE id = ?
     `,
-      [
-        {
-          name,
-          email,
-          status,
-        },
-        id,
-      ],
+      [updateData, id],
     );
 
     if (result.affectedRows === 0) {
       return res.sendError("User not found", 404);
     }
 
-    res.sendSuccess("User updated successfully");
+    res.sendSuccess("User updated successfully", { id, email, status });
   }),
 );
 
@@ -143,13 +193,13 @@ router.delete(
   "/:id",
   catchAsync(async (req, res) => {
     const { id } = req.params;
-    const [result] = await req.db.query("DELETE FROM users WHERE id = ?", [id]);
+    const result = await req.db.query("DELETE FROM users WHERE id = ?", [id]);
 
     if (result.affectedRows === 0) {
       return res.sendError("User not found", 404);
     }
 
-    res.sendSuccess("User deleted successfully");
+    res.sendSuccess("User deleted successfully" , {id});
   }),
 );
 
