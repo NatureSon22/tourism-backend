@@ -176,12 +176,6 @@ module.exports = {
       address: {
         type: Sequelize.STRING(255),
       },
-      latitude: {
-        type: Sequelize.DECIMAL(10, 8),
-      },
-      longitude: {
-        type: Sequelize.DECIMAL(11, 8),
-      },
       description: {
         type: Sequelize.TEXT,
       },

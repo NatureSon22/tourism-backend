@@ -27,7 +27,6 @@ export const requirePermission = (permissionSlug) => {
   return async (req, res, next) => {
     try {
       const user = req.user;
-
       if (!user) {
         throw new APIError("User not Permitted", 401, "UNAUTHORIZED");
       }
@@ -40,10 +39,10 @@ export const requirePermission = (permissionSlug) => {
         FROM user_roles ur
         JOIN role_permissions rp ON ur.role_id = rp.role_id
         JOIN permissions p ON rp.permission_id = p.id
-        WHERE ur.user_id = ? 
+        WHERE ur.user_id = ?
         AND p.slug = ?
         LIMIT 1
-      `;
+      `;  
 
       const rows = await req.db.query(query, [user.id, permissionSlug]);
 
