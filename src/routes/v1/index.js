@@ -21,4 +21,6 @@ router.use("/consumer", authenticate, consumerRoutes)
 
 router.use("/users", authenticate, userRoutes);
 
+
+
 export default router;

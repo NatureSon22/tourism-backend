@@ -20,7 +20,16 @@ const configurePassport = (db) => {
     new JwtStrategy(opts, async (jwt_payload, done) => {
       try {
         const [rows] = await db.query(
-          `SELECT id, name, email, status, is_super_admin FROM users WHERE id = ?`,
+          `SELECT 
+            u.id, 
+            u.email, 
+            u.status, 
+            u.is_super_admin,
+            cp.first_name,
+            cp.last_name
+          FROM users u
+          LEFT JOIN consumer_profile cp ON u.id = cp.user_id
+          WHERE u.id = ?`,
           [jwt_payload.userId],
         );
         const user = rows?.[0] ?? rows;
@@ -31,6 +40,7 @@ const configurePassport = (db) => {
 
         return done(null, user);
       } catch (error) {
+        console.error("Passport JWT Error:", error);
         return done(error, null);
       }
     }),

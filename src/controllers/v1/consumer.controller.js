@@ -1,110 +1,47 @@
 import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
+import { getCategories } from "../../routes/v1/categories.js";
+import { getListings } from "../../routes/v1/listings.js";
 import { catchAsync } from "../../util/catchAsync.js";
 
 const router = Router();
 
 router.get(
-  "/listings",
+  "/homepage",
   catchAsync(async (req, res) => {
-    // 1. Get filters from query string (e.g., ?category=beach&minPrice=100)
-    const { category, city, minPrice, maxPrice, search, sortBy } = req.query;
 
-    // 2. Base Query
-    let query = "SELECT * FROM listings WHERE status = 'ACTIVE'";
-    const queryParams = [];
+    const categories = await req.db.query(
+      "SELECT id, name, category_type, description FROM categories WHERE is_active = true ORDER BY name ASC"
+    );
 
-    // 3. Dynamic Filtering Logic
-    if (category) {
-      query += " AND category = ?";
-      queryParams.push(category);
-    }
+    const listingsRaw = await req.db.query(`
+      SELECT 
+        l.*, 
+        GROUP_CONCAT(c.name) AS category_names,
+        GROUP_CONCAT(c.category_type) AS category_types
+      FROM listings l
+      LEFT JOIN listing_categories lc ON l.id = lc.listing_id
+      LEFT JOIN categories c ON lc.category_id = c.id
+      GROUP BY l.id
+      ORDER BY l.created_at DESC
+    `);
 
-    if (city) {
-      query += " AND city = ?";
-      queryParams.push(city);
-    }
+    const listings = (listingsRaw || []).map(item => ({
+      ...item,
+      category_names: item.category_names ? item.category_names.split(',') : [],
+      category_types: item.category_types ? item.category_types.split(',') : []
+    }));
 
-    if (minPrice) {
-      query += " AND price >= ?";
-      queryParams.push(Number(minPrice));
-    }
-
-    if (maxPrice) {
-      query += " AND price <= ?";
-      queryParams.push(Number(maxPrice));
-    }
-
-    if (search) {
-      query += " AND (title LIKE ? OR description LIKE ?)";
-      const searchTerm = `%${search}%`;
-      queryParams.push(searchTerm, searchTerm);
-    }
-
-    // 4. Sorting Logic
-    if (sortBy === "price_low") {
-      query += " ORDER BY price ASC";
-    } else if (sortBy === "price_high") {
-      query += " ORDER BY price DESC";
-    } else {
-      query += " ORDER BY created_at DESC"; // Default to newest
-    }
-
-    // 5. Execute Query
-    const listings = await req.db.query(query, queryParams);
-
-    // 6. Response (Returns empty array if no results found)
-    res.sendSuccess("Listings retrieved successfully", listings || []);
+    res.sendSuccess("Listings retrieved successfully", {
+      categories: categories || [],
+      listings: listings
+    });
   })
 );
 
-// GET /consumer/profile
-router.get(
-  "/profile",
-  catchAsync(async (req, res) => {
+router.get("/categories", getCategories);
 
-    const userId = req.user.id;
+router.get("/listings", getListings);
 
-    const [rows] = await req.db.query(
-      `SELECT id, name, firstName, created_at
-       FROM users
-       WHERE id = ?`,
-      [userId]
-    );
-
-    if (!rows || rows.length === 0) {
-      return res.sendError("User not found", null, 404, "USER_NOT_FOUND");
-    }
-
-    res.sendSuccess("Profile retrieved successfully", rows[0]);
-  })
-);
-
-
-// PUT /consumer/profile
-router.put(
-  "/profile",
-  catchAsync(async (req, res) => {
-
-    const userId = req.user.id;
-    const { name, phone } = req.body;
-
-    await req.db.query(
-      `UPDATE users
-       SET name = ?, phone = ?
-       WHERE id = ?`,
-      [name, phone, userId]
-    );
-
-    const [updated] = await req.db.query(
-      `SELECT id, name, email, phone
-       FROM users
-       WHERE id = ?`,
-      [userId]
-    );
-
-    res.sendSuccess("Profile updated successfully", updated[0]);
-  })
-);
 
 export default router;

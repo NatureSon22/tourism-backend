@@ -4,7 +4,7 @@ import { authenticate } from "../../middlewares/authenticate.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
 import { validateBody } from "../../util/validation.js";
-import { registerSchema, loginSchema } from "../../validations/auth.schema.js";
+import { registerSchema, loginSchema, forgetPasswordSchema, resetPasswordSchema } from "../../validations/auth.schema.js";
 import { v4 as uuidv4 } from "uuid";
 import { sendResetEmail } from "../../util/email.js";
 import { signAccessToken, signRefreshToken } from "../../middlewares/generateToken.js";
@@ -19,7 +19,7 @@ router.post(
   "/register",
   validateBody(registerSchema),
   catchAsync(async (req, res) => {
-    const { email, password } = req.body;
+    const { email, password, firstName, lastName } = req.body;
 
     const [existing] = await req.db.query(
       "SELECT id FROM users WHERE email = ?",
@@ -35,29 +35,52 @@ router.post(
       );
     }
 
-    // Hash the password
     const { hash, salt } = await hashPassword(password);
-
     const id = uuidv4();
-
+    const profileId = uuidv4(); // User ID
     const refreshToken = signRefreshToken(id);
-    // Insert the new user
-    const result = await req.db.query("INSERT INTO users SET ?", {
-      id,
-      email,
-      password_hash: hash,
-      salt,
-      refresh_token: refreshToken,
-      status: "ACTIVE",
-    });
+    const connection = await req.db.beginTransaction();
 
-    const accessToken = signAccessToken(id);
+    try {
+      await connection.query("INSERT INTO users SET ?", {
+        id,
+        email,
+        password_hash: hash,
+        salt,
+        refresh_token: refreshToken,
+        status: "ACTIVE",
+      });
 
-    res.sendSuccess(
-      "Registration successful",
-      { user: { id: result.insertId, email }, accessToken, refreshToken },
-      201,
-    );
+      await connection.query("INSERT INTO consumer_profile SET ?", {
+        id: profileId,
+        user_id: id,
+        first_name: firstName,
+        last_name: lastName,
+      });
+
+      await req.db.commit(connection);
+
+      const accessToken = signAccessToken(id);
+
+      res.sendSuccess(
+        "Registration successful",
+        { 
+          user: { 
+            id, 
+            email, 
+            firstName, 
+            lastName 
+          }, 
+          accessToken, 
+          refreshToken 
+        },
+        201,
+      );
+    } catch (error) {
+      await req.db.rollback(connection);
+      console.error("Registration Transaction Error:", error);
+      return res.sendError("Failed to register user", null, 500, "REGISTRATION_FAILED");
+    }
   }),
 );
 
@@ -114,14 +137,18 @@ router.post(
       );
     }
 
-    const accessTokenExpiry = rememberMe
-      ? process.env.JWT_REMEMBER_ME_EXPIRES_IN || "7d"  // longer expiry for "remember me"
-      : process.env.JWT_EXPIRES_IN || "24h"; 
+    const accessTokenExpiry = rememberMe ? "1m" : "15s"; 
 
     console.log(`RememberMe: ${rememberMe} → Access token expiry: ${accessTokenExpiry}`);
 
     const accessToken = jwt.sign({ userId: user.id }, privateKey, { expiresIn: accessTokenExpiry, algorithm: "RS256" });
     const refreshToken = signRefreshToken(user.id);
+
+    console.log(refreshToken);
+    await req.db.query(
+      "UPDATE users SET refresh_token = ? WHERE id = ?",
+      [refreshToken, user.id]
+    );
 
     res.sendSuccess("Login successful", {
       user: { id: user.id, email: user.email },
@@ -173,7 +200,7 @@ router.post(
       const userId = decoded.userId;
 
       const [rows] = await req.db.query(
-        "SELECT id, email, status FROM users WHERE id = ?",
+        "SELECT id, email, refresh_token, status FROM users WHERE id = ?",
         [userId]
       );
 
@@ -183,17 +210,25 @@ router.post(
 
       const user = rows;
 
+      if (user.refresh_token !== refreshToken) {
+        return res.sendError("Invalid session", null, 401, "TOKEN_MISMATCH");
+      }
+
       if (user.status !== "ACTIVE") {
         return res.sendError("User is not active", null, 403, "USER_INACTIVE");
       }
 
-      // Generate new tokens
       const newAccessToken = signAccessToken(user.Id);
-      const refreshToken = signRefreshToken(user.id);
+      const newRefreshToken = signRefreshToken(user.id);
+
+      await req.db.query(
+        "UPDATE users SET refresh_token = ? WHERE id = ?",
+        [newRefreshToken, user.id]
+      );
 
       res.sendSuccess("Tokens refreshed successfully", {
-        newAccessToken,
-        refreshToken,
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken,
       });
 
     } catch (err) {
@@ -205,53 +240,36 @@ router.post(
 
 router.post(
   "/forget-password",
+  validateBody(forgetPasswordSchema),
   catchAsync(async (req, res) => {
     const { email } = req.body;
 
-    if (!email) {
-      return res.sendError("Email is required", null, 400, "BAD_REQUEST");
-    }
-
-    // 1. Find user by email
-    const [rows] = await req.db.query(
+    const user = await req.db.query(
       "SELECT id, email, status FROM users WHERE email = ?",
       [email]
     );
-    console.log(rows);
 
-    // Only process if user exists and is active
-    if (rows) {
-      const user = rows;
-      console.log("user");
+    if (user && user.id && user.status === "ACTIVE") {
+      const resetToken = jwt.sign(
+        { userId: user.id, purpose: "PASSWORD_RESET" },
+        privateKey,
+        { expiresIn: "15m", algorithm: "RS256" }
+      );
 
-      if (user.status === "ACTIVE") {
-        // 2. Generate a short-lived reset token (15 minutes)
-        const resetToken = jwt.sign(
-          { userId: user.id, purpose: "PASSWORD_RESET" },
-          privateKey,
-          { expiresIn: "15m", algorithm: "RS256" }
-        );
+      await req.db.query(
+        "UPDATE users SET reset_token = ? WHERE id = ?",
+        [resetToken, user.id]
+      );
 
-        // 3. Store the token in the DB
-        await req.db.query(
-          "UPDATE users SET reset_token = ? WHERE id = ?",
-          [resetToken, user.id]
-        );
-
-        // 4. Construct the frontend reset link and send email
-        const resetLink = `${process.env.FRONTEND_URL}/api/v1/auth/reset-password?token=${resetToken}`;
-        
-        try {
-          await sendResetEmail(user.email, resetLink);  
-          console.log(user.email);
-          console.log(`[Dev] Password reset email sent to ${user.email}`);
-        } catch (emailErr) {
-          console.error("Failed to send reset email:", emailErr);
-        }
+      const resetLink = `${process.env.FRONTEND_URL}/api/v1/auth/reset-password?token=${resetToken}`;
+      
+      try {
+        await sendResetEmail(user.email, resetLink);  
+        console.log(`[Dev] Password reset email sent to ${user.email}`);
+      } catch (emailErr) {
+        console.error("Failed to send reset email:", emailErr);
       }
     }
-
-    // 5. Always return a generic success message to prevent email enumeration (security best practice)
     res.sendSuccess(
       "If an account with that email exists, a password reset link has been sent.",
       null,
@@ -262,6 +280,7 @@ router.post(
 
 router.post(
   "/reset-password",
+  validateBody(resetPasswordSchema),  
   catchAsync(async (req, res) => {
     const { token, newPassword } = req.body;
 
