@@ -8,11 +8,16 @@
 import { Router } from "express";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
+import { getCategories } from "../../routes/v1/categories.js";
+import { getListings } from "../../routes/v1/listings.js";
 import { v4 as uuidv4 } from "uuid";
 import { validateBody, validateQuery } from "../../util/validation.js";
 import { createUserSchema, updateUserSchema, getUsersQuerySchema } from "../../validations/user.schema.js";
 
 const router = Router();
+
+router.get("/categories", getCategories);
+router.get("/listings", getListings);
 
 // GET /users - Get all users
 router.get(

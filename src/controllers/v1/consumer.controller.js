@@ -1,56 +1,47 @@
 import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
+import { getCategories } from "../../routes/v1/categories.js";
+import { getListings } from "../../routes/v1/listings.js";
 import { catchAsync } from "../../util/catchAsync.js";
 
 const router = Router();
 
-// GET /consumer/profile
 router.get(
-  "/profile",
+  "/homepage",
   catchAsync(async (req, res) => {
 
-    const userId = req.user.id;
-
-    const [rows] = await req.db.query(
-      `SELECT id, name, firstName, created_at
-       FROM users
-       WHERE id = ?`,
-      [userId]
+    const categories = await req.db.query(
+      "SELECT id, name, category_type, description FROM categories WHERE is_active = true ORDER BY name ASC"
     );
 
-    if (!rows || rows.length === 0) {
-      return res.sendError("User not found", null, 404, "USER_NOT_FOUND");
-    }
+    const listingsRaw = await req.db.query(`
+      SELECT 
+        l.*, 
+        GROUP_CONCAT(c.name) AS category_names,
+        GROUP_CONCAT(c.category_type) AS category_types
+      FROM listings l
+      LEFT JOIN listing_categories lc ON l.id = lc.listing_id
+      LEFT JOIN categories c ON lc.category_id = c.id
+      GROUP BY l.id
+      ORDER BY l.created_at DESC
+    `);
 
-    res.sendSuccess("Profile retrieved successfully", rows[0]);
+    const listings = (listingsRaw || []).map(item => ({
+      ...item,
+      category_names: item.category_names ? item.category_names.split(',') : [],
+      category_types: item.category_types ? item.category_types.split(',') : []
+    }));
+
+    res.sendSuccess("Listings retrieved successfully", {
+      categories: categories || [],
+      listings: listings
+    });
   })
 );
 
+router.get("/categories", getCategories);
 
-// PUT /consumer/profile
-router.put(
-  "/profile",
-  catchAsync(async (req, res) => {
+router.get("/listings", getListings);
 
-    const userId = req.user.id;
-    const { name, phone } = req.body;
-
-    await req.db.query(
-      `UPDATE users
-       SET name = ?, phone = ?
-       WHERE id = ?`,
-      [name, phone, userId]
-    );
-
-    const [updated] = await req.db.query(
-      `SELECT id, name, email, phone
-       FROM users
-       WHERE id = ?`,
-      [userId]
-    );
-
-    res.sendSuccess("Profile updated successfully", updated[0]);
-  })
-);
 
 export default router;
