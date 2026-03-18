@@ -3,7 +3,33 @@
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
-    // 1. Create the categories table
+    // LFMODULES
+    await queryInterface.createTable("modules", {
+      id: {
+        type: Sequelize.UUID,
+        defaultValue: Sequelize.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      name: {
+        type: Sequelize.STRING(100),
+        allowNull: false,
+        unique: true,
+      },
+      description: {
+        type: Sequelize.STRING(255),
+        allowNull: true,
+      },
+      is_active: {
+        type: Sequelize.BOOLEAN,
+        defaultValue: true,
+        allowNull: false,
+      },
+      created_at: { allowNull: false, type: Sequelize.DATE, defaultValue: Sequelize.literal("CURRENT_TIMESTAMP") },
+      updated_at: { allowNull: false, type: Sequelize.DATE, defaultValue: Sequelize.literal("CURRENT_TIMESTAMP") },
+    });
+
+    // LFCATEGORIES
     await queryInterface.createTable("categories", {
       id: {
         type: Sequelize.UUID,
@@ -11,9 +37,12 @@ module.exports = {
         primaryKey: true,
         allowNull: false,
       },
-      module_name: {
-        type: Sequelize.STRING(50),
+      module_id: {
+        type: Sequelize.UUID,
         allowNull: false,
+        references: { model: "modules", key: "id" },
+        onUpdate: "CASCADE",
+        onDelete: "RESTRICT",
       },
       category_type: {
         type: Sequelize.ENUM("PRIMARY", "SECONDARY", "AMENITY"),
@@ -46,11 +75,12 @@ module.exports = {
 
 
     await queryInterface.addConstraint("categories", {
-      fields: ["module_name", "category_type", "name"],
+      fields: ["module_id", "category_type", "name"],
       type: "unique",
       name: "unique_category_per_module",
     });
 
+    // LFLISITNGS
     await queryInterface.createTable("listings", {
       id: {
         type: Sequelize.UUID,
@@ -80,7 +110,7 @@ module.exports = {
         onUpdate: "CASCADE",
         onDelete: "RESTRICT", 
       },
-      longtitude: {
+      longitude: {
         type: Sequelize.DECIMAL(10, 7),
         allowNull: true,
       },
@@ -101,7 +131,7 @@ module.exports = {
 
     });
 
-
+    // 4. Create the listing_categories bridge table
     await queryInterface.createTable("listing_categories", {
       id: {
         type: Sequelize.UUID,
@@ -134,6 +164,7 @@ module.exports = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     });
+  
 
     await queryInterface.addConstraint("listing_categories", {
       fields: ["listing_id", "category_id"],
@@ -146,5 +177,6 @@ module.exports = {
     await queryInterface.dropTable("listing_categories");
     await queryInterface.dropTable("listings");
     await queryInterface.dropTable("categories");
+    await queryInterface.dropTable("modules");
   },
 };

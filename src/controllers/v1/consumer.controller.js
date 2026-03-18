@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { authenticate } from "../../middlewares/authenticate.js";
-import { getCategories } from "../../routes/v1/categories.js";
+//import { get } from "../../routes/v1/categories.js";
 import { getListings } from "../../routes/v1/listings.js";
 import { catchAsync } from "../../util/catchAsync.js";
 
