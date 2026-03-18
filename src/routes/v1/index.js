@@ -1,9 +1,3 @@
-/**
- * V1 ROUTES
- * ==========
- * Aggregates all v1 route modules into a single router.
- * Add new v1 resource routes here.
- */
 
 import { Router } from "express";
 import authRoutes from "../../controllers/v1/auth.controller.js";

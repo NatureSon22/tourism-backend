@@ -21,9 +21,9 @@ export const authenticate = (req, res, next) => {
 };
 
 /**
- * @param {string} permissionSlug
+ * @param {string} permissionName - The exact name of the permission (e.g., 'MANAGE_USERS')
  */
-export const requirePermission = (permissionSlug) => {
+export const requirePermission = (permissionName) => {
   return async (req, res, next) => {
     try {
       const user = req.user;
@@ -33,18 +33,18 @@ export const requirePermission = (permissionSlug) => {
       if (user.is_super_admin) {
         return next();
       }
-
+      
       const query = `
         SELECT 1
         FROM user_roles ur
         JOIN role_permissions rp ON ur.role_id = rp.role_id
         JOIN permissions p ON rp.permission_id = p.id
         WHERE ur.user_id = ?
-        AND p.slug = ?
+        AND p.name = ?
         LIMIT 1
       `;  
 
-      const rows = await req.db.query(query, [user.id, permissionSlug]);
+      const rows = await req.db.query(query, [user.id, permissionName]);
 
       if (rows.length > 0) {
         return next();

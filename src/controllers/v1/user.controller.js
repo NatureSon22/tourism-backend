@@ -8,16 +8,30 @@
 import { Router } from "express";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
-import { getCategories } from "../../routes/v1/categories.js";
+import { 
+  getTableCategories, 
+  createCategory, 
+  updateCategory, 
+  deleteCategory,
+  viewCategory
+} from "../../routes/v1/categories.js";
 import { getListings } from "../../routes/v1/listings.js";
 import { v4 as uuidv4 } from "uuid";
 import { validateBody, validateQuery } from "../../util/validation.js";
 import { createUserSchema, updateUserSchema, getUsersQuerySchema } from "../../validations/user.schema.js";
+import { requirePermission } from "../../middlewares/authenticate.js";
 
 const router = Router();
 
-router.get("/categories", getCategories);
-router.get("/listings", getListings);
+router.get("/categories", getTableCategories);
+router.get("/categories/:id", viewCategory);
+router.post("/categories", requirePermission("MANAGE_CATEGORIES"), createCategory);
+router.put("/categories/:id", requirePermission("MANAGE_CATEGORIES"), updateCategory);
+router.delete("/categories/:id", requirePermission("MANAGE_CATEGORIES"), deleteCategory);
+
+
+
+//router.get("/listings", getListings);
 
 // GET /users - Get all users
 router.get(
@@ -27,7 +41,6 @@ router.get(
     const [rows] = await req.db.query(
       "SELECT id, email, status, created_at FROM users",
     );
-
     res.sendSuccess("Success", rows);
   }),
 );
@@ -50,9 +63,10 @@ router.get(
   }),
 );
 
-// POST /users - Create a new user
+// Should be supadmin's create user or generalize to make anyone with the propwer role to crete
 router.post(
   "/",
+  requirePermission("MANAGE_USERS"),
   validateBody(createUserSchema),
   catchAsync(async (req, res) => {
     const { email, status, password } = req.body;
@@ -95,68 +109,6 @@ router.post(
       { id: result.insertId, email, status: status},
       201,
     );
-  }),
-);
-
-// POST /users/register - Create user with transaction
-router.post(
-  "/register",
-  catchAsync(async (req, res, next) => {
-    const connection = await req.db.beginTransaction();
-
-    try {
-      const { email, password } = req.body;
-
-      const { hash, salt } = await hashPassword(password);
-
-      const id = uuidv4();
-
-      const [existing] = await req.db.query(
-        "SELECT id FROM users WHERE email = ?",
-        [email],
-      );
-
-      if (existing && (existing?.length > 0 || existing.id)) {
-        return res.sendError(
-          "Email is already registered",
-          null,
-          409,
-          "DUPLICATE_ENTRY",
-        );
-      }
-
-      const [insertResult] = await connection.query(
-        `
-      INSERT INTO users SET ?
-    `,
-        {
-          id,
-          email,
-          status: "PENDING",
-          password_hash: hash,
-          salt
-        },
-      );
-      const newUserId = id;
-
-      const updateSql = `
-      UPDATE users
-      SET status = 'ACTIVE'
-      WHERE id = ?
-    `;  
-      await connection.query(updateSql, [newUserId]);
-
-      await req.db.commit(connection);
-
-      res.sendSuccess(
-        "User created and verified successfully",
-        { id: newUserId, email, status: "ACTIVE" },
-        201,
-      );
-    } catch (error) {
-      await req.db.rollback(connection);
-      next(error);
-    }
   }),
 );
 
