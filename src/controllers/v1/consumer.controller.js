@@ -4,6 +4,7 @@ import { authenticate } from "../../middlewares/authenticate.js";
 import { getListings } from "../../routes/v1/listings.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { verifyToken } from "../../middlewares/verifyToken.js";
+import { getModules } from "../../routes/v1/modules.js";
 
 const router = Router();
 
@@ -27,7 +28,7 @@ router.get(
       return res.sendError("User profile not found", 404);
     }
 
-    res.sendSuccess("Profile retrieved", rows[0]);
+    res.sendSuccess("Profile retrieved", rows);
   })
 );
 

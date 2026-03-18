@@ -5,9 +5,12 @@ const crypto = require("crypto");
 module.exports = {
   async up(queryInterface, Sequelize) {
     const now = new Date();
+
     const creatorId = 'f70a5854-bd91-4e32-a936-1a7cc3e978bf'; 
 
-    // 1. GENERATE UUIDS FIRST so we can share them across tables
+    const modStays = crypto.randomUUID();
+    const modActivities = crypto.randomUUID();
+
     const catResort = crypto.randomUUID();
     const catCabin = crypto.randomUUID();
     const catWaterSports = crypto.randomUUID();
@@ -22,17 +25,20 @@ module.exports = {
     const listDowntown = crypto.randomUUID();
     const listEmerald = crypto.randomUUID();
 
-    // 2. INSERT CATEGORIES
-    await queryInterface.bulkInsert('categories', [
-      { id: catResort, category_type: 'PRIMARY', name: 'Resort', description: 'Luxury stays with amenities', is_active: true, created_at: now, updated_at: now },
-      { id: catCabin, category_type: 'PRIMARY', name: 'Cabin', description: 'Cozy nature retreats', is_active: true, created_at: now, updated_at: now },
-      { id: catWaterSports, category_type: 'SECONDARY', name: 'Water Sports', description: 'Surfing, diving, and more', is_active: true, created_at: now, updated_at: now },
-      { id: catTours, category_type: 'SECONDARY', name: 'Guided Tours', description: 'Local experts and sightseeing', is_active: true, created_at: now, updated_at: now },
-      { id: catWifi, category_type: 'AMENITY', name: 'Free WiFi', description: 'High-speed internet access', is_active: true, created_at: now, updated_at: now },
-      { id: catPool, category_type: 'AMENITY', name: 'Private Pool', description: 'Exclusive swimming area', is_active: true, created_at: now, updated_at: now }
+    await queryInterface.bulkInsert('modules', [
+      { id: modStays, name: 'Accommodations', description: 'Places to stay like hotels and cabins', is_active: true, created_at: now, updated_at: now },
+      { id: modActivities, name: 'Experiences', description: 'Things to do like tours and sports', is_active: true, created_at: now, updated_at: now }
     ], {});
 
-    // 3. INSERT LISTINGS 
+    await queryInterface.bulkInsert('categories', [
+      { id: catResort, module_id: modStays, category_type: 'PRIMARY', name: 'Resort', description: 'Luxury stays with amenities', is_active: true, created_at: now, updated_at: now },
+      { id: catCabin, module_id: modStays, category_type: 'PRIMARY', name: 'Cabin', description: 'Cozy nature retreats', is_active: true, created_at: now, updated_at: now },
+      { id: catWaterSports, module_id: modActivities, category_type: 'SECONDARY', name: 'Water Sports', description: 'Surfing, diving, and more', is_active: true, created_at: now, updated_at: now },
+      { id: catTours, module_id: modActivities, category_type: 'SECONDARY', name: 'Guided Tours', description: 'Local experts and sightseeing', is_active: true, created_at: now, updated_at: now },
+      { id: catWifi, module_id: modStays, category_type: 'AMENITY', name: 'Free WiFi', description: 'High-speed internet access', is_active: true, created_at: now, updated_at: now },
+      { id: catPool, module_id: modStays, category_type: 'AMENITY', name: 'Private Pool', description: 'Exclusive swimming area', is_active: true, created_at: now, updated_at: now }
+    ], {});
+
     await queryInterface.bulkInsert('listings', [
       { id: listVilla, creator_id: creatorId, category_id: catResort, title: 'Crystal Cove Villa', description: 'Oceanfront villa with private pool', longitude: 120.9842, latitude: 14.5995, created_at: now, updated_at: now },
       { id: listAlpine, creator_id: creatorId, category_id: catCabin, title: 'Alpine Retreat Cabin', description: 'A cozy cabin in the snowy mountains', longitude: 121.0000, latitude: 14.6000, created_at: now, updated_at: now },
@@ -42,7 +48,6 @@ module.exports = {
       { id: listEmerald, creator_id: creatorId, category_id: catResort, title: 'Emerald Bay Resort', description: 'All-inclusive tropical getaway', longitude: 120.9000, latitude: 14.5500, created_at: now, updated_at: now }
     ], {});
 
-    // 4. INSERT LISTING_CATEGORIES 
     await queryInterface.bulkInsert('listing_categories', [
       // Crystal Cove Villa
       { id: crypto.randomUUID(), listing_id: listVilla, category_id: catResort, created_at: now, updated_at: now },
@@ -75,8 +80,10 @@ module.exports = {
   },
 
   async down(queryInterface, Sequelize) {
+
     await queryInterface.bulkDelete('listing_categories', null, {});
     await queryInterface.bulkDelete('listings', null, {});
     await queryInterface.bulkDelete('categories', null, {});
+    await queryInterface.bulkDelete('modules', null, {}); 
   }
 };
