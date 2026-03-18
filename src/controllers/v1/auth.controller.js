@@ -37,7 +37,7 @@ router.post(
 
     const { hash, salt } = await hashPassword(password);
     const id = uuidv4();
-    const profileId = uuidv4(); // User ID
+    const profileId = uuidv4();
     const refreshToken = signRefreshToken(id);
     const connection = await req.db.beginTransaction();
 
@@ -143,6 +143,8 @@ router.post(
 
     const accessToken = jwt.sign({ userId: user.id }, privateKey, { expiresIn: accessTokenExpiry, algorithm: "RS256" });
     const refreshToken = signRefreshToken(user.id);
+
+    
 
     console.log(refreshToken);
     await req.db.query(

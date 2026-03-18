@@ -22,12 +22,10 @@ const logger = winston.createLogger({
       ),
     }),
 
-    // Save all logs
     new winston.transports.File({
       filename: "logs/combined.log",
     }),
 
-    // Save only errors
     new winston.transports.File({
       filename: "logs/error.log",
       level: "error",

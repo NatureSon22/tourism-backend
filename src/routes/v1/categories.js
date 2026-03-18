@@ -6,6 +6,6 @@ export const getCategories = catchAsync(async (req, res) => {
   );
 
   res.sendSuccess("Categories retrieved successfully", {
-    categories: categories || []
+    categories 
   });
 });

@@ -20,6 +20,6 @@ export const getListings = catchAsync(async (req, res) => {
   }));
 
   res.sendSuccess("Listings retrieved successfully", {
-    listings: listings
+    listings
   });
 });
