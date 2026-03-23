@@ -5,6 +5,7 @@ export const registerSchema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(100),
   firstName: z.string().min(1, "First name is required"), 
   lastName: z.string().min(1, "Last name is required"),
+  userName: z.string().min(3, "userName must be atleast 3 characters").max(64),
 });
 
 export const loginSchema = z.object({
@@ -22,4 +23,10 @@ export const resetPasswordSchema = z.object({
   newPassword: z.string()
     .min(8, "Password must be at least 8 characters")
     .max(100, "Password is too long"),
+});
+
+export const refreshSchema = z.object({
+  refreshToken: z
+    .string({required_error: "Refresh token is required", invalid_type_error: "Refresh token must be a string",})
+    .min(1, "Refresh token cannot be empty"),
 });

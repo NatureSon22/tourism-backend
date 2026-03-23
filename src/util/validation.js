@@ -55,7 +55,6 @@ export const validateBody = (schema) => {
             errorList: errorList,
           });
 
-          // Return raw errors as fallback
           return res.status(400).json({
             success: false,
             message: "Validation failed",

@@ -18,6 +18,7 @@ import router from "../routes/router.js";
 import globalErrorHandler from "../util/APIError.js";
 import Database from "./database.js";
 import { apiLimiter } from "../middlewares/rateLimit.js";
+import { securityHeaders } from "./security.js";
 
 
 // Create Express application
@@ -25,7 +26,11 @@ const app = express();
 const db = new Database();
 await db.initialize();
 
-app.use(helmet({contentSecurityPolicy: false}));
+
+// SECURITY & CORS
+app.use(securityHeaders({
+  allowedOrigins: process.env.ALLOWED_ORIGINS?.split(",") 
+}));
 
 // Rate limiter to prevent brute-forcing attacks, spams, etc.
 app.use(apiLimiter);
@@ -56,8 +61,6 @@ app.set("case sensitive routing", false);
 app.set("strict routing", true);
 app.set("x-powered-by", false);
 
-// CORS configuration for production use (restrict origins, methods, etc.)
-app.use(cors(corsOptions));
 
 // Logger Config for production use (level, method, status, etc.)
 app.use(requestLogger);

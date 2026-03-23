@@ -38,7 +38,7 @@ router.get(
   "/",
   validateQuery(getUsersQuerySchema),
   catchAsync(async (req, res) => {
-    const [rows] = await req.db.query(
+    const rows = await req.db.query(
       "SELECT id, email, status, created_at FROM users",
     );
     res.sendSuccess("Success", rows);
@@ -83,7 +83,7 @@ router.post(
       salt,
     };
 
-    const [existing] = await req.db.query(
+    const existing = await req.db.query(
       "SELECT id FROM users WHERE email = ?",
       [email],
     );

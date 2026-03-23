@@ -17,6 +17,11 @@ module.exports = {
         references: { model: "users", key: "id" },
         onDelete: "CASCADE",
       },
+      username: {
+        type: Sequelize.STRING(50),
+        allowNull: false,
+        unique: true,
+      },
       first_name: {
         type: Sequelize.STRING(50),
         allowNull: false,
@@ -49,6 +54,11 @@ module.exports = {
       unique: true, 
       references: { model: "users", key: "id" },
       onDelete: "CASCADE",
+    },
+    username: {
+        type: Sequelize.STRING(50),
+        allowNull: false,
+        unique: true, 
     },
     first_name: {
       type: Sequelize.STRING(50),

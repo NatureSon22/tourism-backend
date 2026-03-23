@@ -1,17 +1,61 @@
 import { catchAsync } from "../../util/catchAsync.js";
 
 export const getListings = catchAsync(async (req, res) => {
-  const listingsRaw = await req.db.query(`
+  const { type, subtypes, amenities, search } = req.query;
+
+  console.log(type, subtypes, amenities, search);
+
+  let sqlQuery = `
     SELECT 
       l.*, 
-      GROUP_CONCAT(c.name) AS category_names,
-      GROUP_CONCAT(c.category_type) AS category_types
+      GROUP_CONCAT(DISTINCT c.name) AS category_names,
+      GROUP_CONCAT(DISTINCT c.category_type) AS category_types
     FROM listings l
     LEFT JOIN listing_categories lc ON l.id = lc.listing_id
     LEFT JOIN categories c ON lc.category_id = c.id
-    GROUP BY l.id
-    ORDER BY l.created_at DESC
-  `);
+  `;
+
+  const queryParams = [];
+  const whereConditions = [];
+  const havingConditions = [];
+
+  if (search) {
+    whereConditions.push(`(l.title LIKE ? OR l.description LIKE ?)`);
+    const searchVal = `%${search.trim()}%`;
+    queryParams.push(searchVal, searchVal);
+  }
+
+  if (whereConditions.length > 0) {
+    sqlQuery += ` WHERE ` + whereConditions.join(' AND ');
+  }
+
+  sqlQuery += ` GROUP BY l.id`;
+
+  if (type) {
+    havingConditions.push(`SUM(CASE WHEN LOWER(c.category_type) = 'primary' AND LOWER(c.name) = LOWER(?) THEN 1 ELSE 0 END) > 0`);
+    queryParams.push(type.trim());
+  }
+  if (subtypes) {
+    const values = subtypes.split(',').map(v => v.trim());
+    const placeholders = values.map(() => 'LOWER(?)').join(', ');
+
+    havingConditions.push(`SUM(CASE WHEN LOWER(c.category_type) = 'secondary' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) > 0`);
+    queryParams.push(...values);
+  }
+  if (amenities) {
+    const values = amenities.split(',').map(v => v.trim());
+    const placeholders = values.map(() => 'LOWER(?)').join(', ');
+    
+    havingConditions.push(`SUM(CASE WHEN LOWER(c.category_type) = 'amenity' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) = ?`);
+    queryParams.push(...values, values.length);
+  }
+  if (havingConditions.length > 0) {
+    sqlQuery += ` HAVING ` + havingConditions.join(' AND ');
+  }
+
+  sqlQuery += ` ORDER BY l.created_at DESC`;
+
+  const listingsRaw = await req.db.query(sqlQuery, queryParams);
 
   const listings = (listingsRaw || []).map(item => ({
     ...item,
@@ -19,7 +63,9 @@ export const getListings = catchAsync(async (req, res) => {
     category_types: item.category_types ? item.category_types.split(',') : []
   }));
 
-  res.sendSuccess("Listings retrieved successfully", {
-    listings
-  });
+  if (listings.length === 0) {
+    return res.sendSuccess("No listing was found", { listings: [] });
+  }
+
+  res.sendSuccess("Listings retrieved successfully", { listings });
 });

@@ -4,7 +4,7 @@ import { authenticate } from "../../middlewares/authenticate.js";
 import { catchAsync } from "../../util/catchAsync.js";
 import { comparePassword, hashPassword } from "../../util/hashing.js";
 import { validateBody } from "../../util/validation.js";
-import { registerSchema, loginSchema, forgetPasswordSchema, resetPasswordSchema } from "../../validations/auth.schema.js";
+import { registerSchema, loginSchema, forgetPasswordSchema, resetPasswordSchema, refreshSchema } from "../../validations/auth.schema.js";
 import { v4 as uuidv4 } from "uuid";
 import { sendResetEmail } from "../../util/email.js";
 import { signAccessToken, signRefreshToken } from "../../middlewares/generateToken.js";
@@ -19,9 +19,9 @@ router.post(
   "/register",
   validateBody(registerSchema),
   catchAsync(async (req, res) => {
-    const { email, password, firstName, lastName } = req.body;
+    const { email, password, firstName, lastName, userName } = req.body;
 
-    const [existing] = await req.db.query(
+    const existing = await req.db.query(
       "SELECT id FROM users WHERE email = ?",
       [email],
     );
@@ -56,6 +56,7 @@ router.post(
         user_id: id,
         first_name: firstName,
         last_name: lastName,
+        username: userName,
       });
 
       await req.db.commit(connection);
@@ -69,7 +70,8 @@ router.post(
             id, 
             email, 
             firstName, 
-            lastName 
+            lastName,
+            userName
           }, 
           accessToken, 
           refreshToken 
@@ -79,7 +81,7 @@ router.post(
     } catch (error) {
       await req.db.rollback(connection);
       console.error("Registration Transaction Error:", error);
-      return res.sendError("Failed to register user", null, 500, "REGISTRATION_FAILED");
+      return res.sendError("Failed to register user", error, 500, "REGISTRATION_FAILED");
     }
   }),
 );
@@ -94,10 +96,10 @@ router.post(
 
     const [rows] = await req.db.query(
       "SELECT id, email, password_hash, salt, status FROM users WHERE email = ?",
-      [email],
+      email,
       
     );
-    
+    // console.log(rows);
     if (!rows || rows.length === 0) {
       return res.sendError(
         "No user was found",
@@ -137,14 +139,14 @@ router.post(
       );
     }
 
-    const accessTokenExpiry = rememberMe ? "1m" : "15s"; 
+    const accessTokenExpiry = rememberMe ? "1d" : "1h"; 
 
-    console.log(`RememberMe: ${rememberMe} → Access token expiry: ${accessTokenExpiry}`);
+    // console.log(`RememberMe: ${rememberMe} Access token expiry: ${accessTokenExpiry}`);
 
     const accessToken = jwt.sign({ userId: user.id }, privateKey, { expiresIn: accessTokenExpiry, algorithm: "RS256" });
     const refreshToken = signRefreshToken(user.id);
 
-    
+
 
     console.log(refreshToken);
     await req.db.query(
@@ -188,13 +190,11 @@ router.post("",catchAsync(async (req, res) => {
 // refresh token route
 router.post(
   "/refresh",
+  validateBody(refreshSchema),
   catchAsync(async (req, res) => {
     const { refreshToken } = req.body;
 
-    if (!refreshToken) {
-      return res.sendError("Refresh token is required", null, 400, "NO_REFRESH_TOKEN");
-    }
-
+    // console.log(refreshToken);
     try {
       
       const decoded = jwt.verify(refreshToken, publicKey, { algorithms: ["RS256"] });
@@ -220,8 +220,10 @@ router.post(
         return res.sendError("User is not active", null, 403, "USER_INACTIVE");
       }
 
-      const newAccessToken = signAccessToken(user.Id);
+      const newAccessToken = signAccessToken(user.id);
       const newRefreshToken = signRefreshToken(user.id);
+      
+      console.log(newAccessToken);
 
       await req.db.query(
         "UPDATE users SET refresh_token = ? WHERE id = ?",
@@ -293,7 +295,7 @@ router.post(
     try {
       const decoded = jwt.verify(token, publicKey, { algorithms: ["RS256"] });
 
-      const [rows] = await req.db.query(
+      const rows = await req.db.query(
         "SELECT id, reset_token FROM users WHERE id = ?",
         [decoded.userId]
       );
