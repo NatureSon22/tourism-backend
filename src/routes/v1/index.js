@@ -11,7 +11,7 @@ const router = Router();
 
 router.use("/auth", authRoutes);
 
-router.use("/consumer", authenticate, consumerRoutes)
+router.use("/consumer", consumerRoutes)
 
 router.use("/users", authenticate, userRoutes);
 

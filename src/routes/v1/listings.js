@@ -1,9 +1,13 @@
 import { catchAsync } from "../../util/catchAsync.js";
+import { getListingsSchema } from "../../validations/consumer.schema.js";
 
 export const getListings = catchAsync(async (req, res) => {
-  const { type, subtypes, amenities, search } = req.query;
+  const validatedQuery = getListingsSchema.parse(req.query);
+  const { type, subtypes, amenities, search, page} = validatedQuery;
+  const limit = 10;
+  const offset = (page - 1) * limit;
 
-  console.log(type, subtypes, amenities, search);
+  console.log(type, subtypes, amenities, search, page);
 
   let sqlQuery = `
     SELECT 
@@ -54,10 +58,12 @@ export const getListings = catchAsync(async (req, res) => {
   }
 
   sqlQuery += ` ORDER BY l.created_at DESC`;
+  sqlQuery += ` LIMIT ? OFFSET ?`;
+  queryParams.push(limit, offset);
 
   const listingsRaw = await req.db.query(sqlQuery, queryParams);
 
-  const listings = (listingsRaw || []).map(item => ({
+  const listings = (listingsRaw).map(item => ({
     ...item,
     category_names: item.category_names ? item.category_names.split(',') : [],
     category_types: item.category_types ? item.category_types.split(',') : []
@@ -67,5 +73,12 @@ export const getListings = catchAsync(async (req, res) => {
     return res.sendSuccess("No listing was found", { listings: [] });
   }
 
-  res.sendSuccess("Listings retrieved successfully", { listings });
+  res.sendSuccess("Listings retrieved successfully", { 
+    listings,
+    pagination: {
+      currentPage: Number(page),
+      limit: limit,
+      count: listings.length // Note: This is the count of the current page
+    }
+  });
 });

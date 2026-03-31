@@ -11,3 +11,9 @@ export const MEDIA_TYPES = Object.freeze({
   VIDEO: 'VIDEO',
   DOCUMENT: 'DOCUMENT'
 });
+
+export const IMAGE_TYPES = Object.freeze({
+  'image/jpeg': ['.jpg', '.jpeg'],
+  'image/png': ['.png'],
+  'image/webp': ['.webp']
+});

@@ -26,6 +26,7 @@ module.exports = {
     await queryInterface.bulkInsert('consumer_profile', [{
       id: uuidv4(),
       user_id: consumerUserId,
+      username: 'Lemonlikeme',
       first_name: 'Karl',
       last_name: 'Explorer',
       preferences: 'Hotel'

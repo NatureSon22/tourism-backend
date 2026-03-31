@@ -158,14 +158,9 @@ module.exports = {
   },
 
   async down(queryInterface, Sequelize) {
-   await queryInterface.bulkDelete("user_roles", {
-      user_id: admin1ID,
-      user_id: admin2ID,
-    });
-    await queryInterface.bulkDelete("role_permissions", {
-      role_id: RbasicAdminID,
-      role_id: RbasicAdminID2,
-    });
+    
+    await queryInterface.bulkDelete("user_roles", null, {});
+    await queryInterface.bulkDelete("role_permissions", null, {});
     await queryInterface.bulkDelete("permissions", {
       name: ["MANAGE_USERS", "MANAGE_CATEGORIES", "MANAGE_LISTINGS"],
     });
