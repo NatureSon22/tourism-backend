@@ -5,6 +5,9 @@ export const getListingsSchema = z.object({
   type: z.string().trim().optional(),
   subType: z.string().trim().optional(),
   amenities: z.string().trim().optional(),
+  lat: z.coerce.number().min(-90).max(90).optional(),
+  lng: z.coerce.number().min(-180).max(180).optional(),
+  radius: z.coerce.number().positive().default(50),
   page: z
     .preprocess(
       (val) => (val ? Number(val) : 1), 

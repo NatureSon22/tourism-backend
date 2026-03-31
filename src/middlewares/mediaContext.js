@@ -1,12 +1,12 @@
 
 
 export const setMediaContext = (baseType) => {
-  return async (req, res, next) => { // Added async here
+  return async (req, res, next) => { 
     try {
 
       const userId = req.user.userId;
 
-      const [userRows] = await req.db.query(
+      const userRows = await req.db.query(
         `SELECT is_super_admin FROM users WHERE id = ? LIMIT 1`,
         [userId]
       );
