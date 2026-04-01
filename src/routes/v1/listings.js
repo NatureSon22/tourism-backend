@@ -4,7 +4,7 @@ import { getListingsSchema } from "../../validations/consumer.schema.js";
 export const getListings = catchAsync(async (req, res) => {
   const validatedQuery = getListingsSchema.parse(req.query);
   const { type, subtypes, amenities, search, page, lat, lng, radius} = validatedQuery;
-  const limit = 10;
+  const limit = 5;
   const offset = (page - 1) * limit;
 
   console.log(type, subtypes, amenities, search, page, lat, lng, radius);

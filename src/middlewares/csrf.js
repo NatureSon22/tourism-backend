@@ -247,7 +247,7 @@ export const csrfErrorHandler = (err, req, res, next) => {
     try {
       res.sendError(
         "Invalid or expired CSRF token. Please refresh and try again.",
-        null,
+        err,
         403,
         "CSRF_VALIDATION_FAILED",
       );

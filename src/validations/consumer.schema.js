@@ -3,7 +3,7 @@ import { z } from "zod";
 export const getListingsSchema = z.object({
   search: z.string().trim().optional(),
   type: z.string().trim().optional(),
-  subType: z.string().trim().optional(),
+  subtypes: z.string().trim().optional(),
   amenities: z.string().trim().optional(),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lng: z.coerce.number().min(-180).max(180).optional(),
