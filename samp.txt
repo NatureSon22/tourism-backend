@@ -1,0 +1,167 @@
+listing
+    - base properties
+
+
+listing_type
+    - accommodation, dining, activity ...
+
+
+listings(renovate)
+listing_types[id, name]
+addresses[id, region, province, city, barangay, street, zip_code]
+contacts[id, type, number]
+
+
+
+
+
+creator_id
+title(varchar)
+thumbnail(varchar)
+images(json)
+basePrice(double)
+listing_type(varchar)
+listing_category_id(int)
+highlights(text)
+
+additional_information
+    id
+additional_section
+    id, id
+section
+    id
+
+section_children
+
+children
+    id, id
+children_media    
+
+media = images / videos
+
+
+
+
+
+
+address_id(int)
+contacts_id(json)
+email
+location(json)
+
+
+fs.path(path).delete()
+
+const list = Listing.getRow()
+
+additionalinfo = additiona.getRow()
+
+{
+    ...list,
+    additionalInformation: [ ...additionalInfo ]
+}
+
+
+================================================================================
+TABLE 1: Listings
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique Listing ID
+name          | STRING    | Not Null             | Name of the place/service
+thumbnail     | TEXT      | Not Null             | Base64 or URL for main card
+basePrice     | INTEGER   | Not Null             | Starting price in PHP
+type          | STRING    | Not Null             | e.g., 'Resort', 'Dining'
+merchantId    | INTEGER   | Not Null             | Owner ID
+merchantName  | STRING    | Not Null             | Business Entity Name
+status        | STRING    | Not Null             | e.g., 'Active', 'Hidden'
+mainCategoryId| INTEGER   | Not Null             | Primary filter ID
+highlights    | TEXT      | Nullable             | Short marketing text
+email         | STRING    | Nullable             | Contact email
+
+================================================================================
+TABLE 2: Contacts
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique ID
+listingId     | INTEGER   | FK (Listings.id)      | Parent listing
+type          | STRING    | Not Null             | e.g., 'Mobile', 'Landline'
+number        | STRING    | Not Null             | The phone number
+
+================================================================================
+TABLE 3: Sections
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique Section ID
+listingId     | INTEGER   | FK (Listings.id)      | Parent listing
+key           | STRING    | Not Null             | e.g., 'section-1'
+title         | STRING    | Not Null             | e.g., 'Room Gallery'
+
+
+================================================================================
+TABLE 4: ContentBlocks
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique Block ID
+section_id    | INTEGER   | FK (Sections.id)      | Parent section
+type          | ENUM      | 'text','sub','img'   | Component type
+body_text     | TEXT      | Nullable             | Plain text
+body_html     | TEXT      | Nullable             | Rich text/HTML
+order         | INTEGER   | Not Null             | Sequence (1, 2, 3...)
+================================================================================
+TABLE 5: Media
+
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique Asset ID
+src           | TEXT      | Not Null             | Image source (Base64/URL)
+alt           | STRING    | Nullable             | Accessibility text
+type          | ENUM      | 'image', 'video'     | File type
+================================================================================
+TABLE 6: BlockMedia (Bridge)
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+content_block_id      | INTEGER   | FK (ContentBlocks.id) | Link to the content unit
+media_id      | INTEGER   | FK (Media.id)         | Link to the file asset
+================================================================================
+TABLE 7: Addresses
+================================================================================
+COLUMN        | TYPE      | CONSTRAINTS          | DESCRIPTION
+--------------------------------------------------------------------------------
+id            | INTEGER   | PK, Auto Increment   | Unique ID
+listingId     | INTEGER   | FK (Listings.id)      | Parent listing
+lat           | DECIMAL   | Not Null             | Latitude
+lng           | DECIMAL   | Not Null             | Longitude
+region        | STRING    | Not Null             | REGION IV-A, etc.
+regionCode    | STRING    | Not Null             | PSGC Code
+province      | STRING    | Not Null             | RIZAL, etc.
+provinceCode  | STRING    | Not Null             | PSGC Code
+city          | STRING    | Not Null             | TAYTAY, etc.
+cityCode      | STRING    | Not Null             | PSGC Code
+barangay      | STRING    | Not Null             | SAN ISIDRO, etc.
+street        | STRING    | Not Null             | Street address
+postalCode    | STRING    | Not Null             | 4-digit zip
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
