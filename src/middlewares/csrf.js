@@ -4,9 +4,7 @@ import APIError from "../util/APIError.js";
 
 const csrfSecret = process.env.CSRF_SECRET;
 
-if (!csrfSecret && isProduction) {
-  throw new Error("CSRF_SECRET must be set in production environment");
-}
+
 
 // ============================================================================
 // Cookie Configuration
@@ -15,6 +13,11 @@ if (!csrfSecret && isProduction) {
 const isProduction = process.env.NODE_ENV === "production";
 const allowCrossSite = process.env.ALLOW_CROSS_SITE_CSRF === "true";
 const forceSecure = process.env.COOKIE_SECURE === "true";
+
+
+if (!csrfSecret && isProduction) {
+  throw new Error("CSRF_SECRET must be set in production environment");
+}
 
 /**
  * Determine cookie settings based on environment
