@@ -27,6 +27,7 @@ module.exports = {
           thumbnail: "30111111-1111-1111-1111-111111111111",
           base_price: "6200.00",
           merchant_id: merchantAdmin1,
+          module_id: "d2222222-2222-2222-2222-222222222222",
           main_category_id: "1774836110471",
           status: "Active",
           highlights:
@@ -41,6 +42,7 @@ module.exports = {
           thumbnail: "30222222-2222-2222-2222-222222222222",
           base_price: "3200.00",
           merchant_id: merchantAdmin2,
+          module_id: "d5555555-5555-5555-5555-555555555555",
           main_category_id: "1774836110479",
           status: "Active",
           highlights:
@@ -55,6 +57,7 @@ module.exports = {
           thumbnail: "30333333-3333-3333-3333-333333333333",
           base_price: "2100.00",
           merchant_id: merchantConsumer,
+          module_id: "d3333333-3333-3333-3333-333333333333",
           main_category_id: "1774836110474",
           status: "Active",
           highlights:
@@ -69,6 +72,7 @@ module.exports = {
           thumbnail: "30444444-4444-4444-4444-444444444444",
           base_price: "450.00",
           merchant_id: merchantAdmin1,
+          module_id: "d6666666-6666-6666-6666-666666666666",
           main_category_id: "1774836110472",
           status: "Active",
           highlights:
@@ -83,6 +87,7 @@ module.exports = {
           thumbnail: "30555555-5555-5555-5555-555555555555",
           base_price: "950.00",
           merchant_id: merchantAdmin2,
+          module_id: "d3333333-3333-3333-3333-333333333333",
           main_category_id: "1774836110476",
           status: "Active",
           highlights:
@@ -97,6 +102,7 @@ module.exports = {
           thumbnail: "30666666-6666-6666-6666-666666666666",
           base_price: "380.00",
           merchant_id: merchantConsumer,
+          module_id: "d6666666-6666-6666-6666-666666666666",
           main_category_id: "1774836110472",
           status: "Active",
           highlights:
@@ -111,6 +117,7 @@ module.exports = {
           thumbnail: "30777777-7777-7777-7777-777777777777",
           base_price: "7800.00",
           merchant_id: merchantAdmin1,
+          module_id: "d2222222-2222-2222-2222-222222222222",
           main_category_id: "1774836110471",
           status: "Active",
           highlights:
@@ -125,6 +132,7 @@ module.exports = {
           thumbnail: "30888888-8888-8888-8888-888888888888",
           base_price: "5200.00",
           merchant_id: merchantAdmin2,
+          module_id: "d2222222-2222-2222-2222-222222222222",
           main_category_id: "1774836110470",
           status: "Active",
           highlights:
@@ -139,6 +147,7 @@ module.exports = {
           thumbnail: "30999999-9999-9999-9999-999999999999",
           base_price: "4900.00",
           merchant_id: merchantConsumer,
+          module_id: "d2222222-2222-2222-2222-222222222222",
           main_category_id: "1774836110471",
           status: "Active",
           highlights:
@@ -153,6 +162,7 @@ module.exports = {
           thumbnail: "30100000-0000-0000-0000-000000000000",
           base_price: "1700.00",
           merchant_id: merchantAdmin1,
+          module_id: "d3333333-3333-3333-3333-333333333333",
           main_category_id: "1774836110477",
           status: "Active",
           highlights:

@@ -103,6 +103,39 @@ module.exports = {
       },
     });
 
+    await queryInterface.createTable("attribute_values", {
+      id: {
+        type: Sequelize.STRING,
+        defaultValue: Sequelize.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      category_id: {
+        type: Sequelize.STRING,
+        allowNull: false,
+        references: {
+          model: "categories",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+      value: {
+        type: Sequelize.STRING,
+        allowNull: false,
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn("NOW"),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn("NOW"),
+      },
+    });
+
     await queryInterface.createTable("media", {
       id: {
         type: Sequelize.STRING,
@@ -162,6 +195,16 @@ module.exports = {
         },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
+      },
+      module_id: {
+        type: Sequelize.UUID,
+        allowNull: true,
+        references: {
+          model: "modules",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "SET NULL",
       },
       main_category_id: {
         type: Sequelize.STRING,
@@ -347,10 +390,6 @@ module.exports = {
         },
         onUpdate: "CASCADE",
         onDelete: "CASCADE",
-      },
-      attr_value: {
-        type: Sequelize.STRING,
-        allowNull: true,
       },
       created_at: {
         type: Sequelize.DATE,
@@ -548,6 +587,7 @@ module.exports = {
     await queryInterface.dropTable("contacts");
     await queryInterface.dropTable("listings");
     await queryInterface.dropTable("media");
+    await queryInterface.dropTable("attribute_values");
     await queryInterface.dropTable("categories");
 
     // Note: To cleanly rollback, we would recreate the old tables here if necessary,
