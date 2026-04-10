@@ -10,7 +10,7 @@ module.exports = {
           parent_id: null,
           name: "Hotels",
           type: "Category",
-          assigned_module: "Accommodations",
+          assigned_module: "d2222222-2222-2222-2222-222222222222",
           unique_attr_key: null,
           description:
             "Full-service hotels and lodging accommodations across Metro Manila and nearby provinces.",
@@ -22,7 +22,7 @@ module.exports = {
           parent_id: "1774836110470",
           name: "Resorts",
           type: "Sub-Category",
-          assigned_module: "Accommodations",
+          assigned_module: "d2222222-2222-2222-2222-222222222222",
           unique_attr_key: null,
           description:
             "Resorts with mountain views, pools, and family-friendly amenities.",
@@ -34,7 +34,7 @@ module.exports = {
           parent_id: null,
           name: "Cafes",
           type: "Category",
-          assigned_module: "Food & Beverage",
+          assigned_module: "d6666666-6666-6666-6666-666666666666",
           unique_attr_key: null,
           description:
             "Coffee shops, specialty cafes, and local bakeries found in Rizal and Manila.",
@@ -46,7 +46,7 @@ module.exports = {
           parent_id: "1774836110471",
           name: "Spa",
           type: "Sub-Category",
-          assigned_module: "Wellness",
+          assigned_module: "d5555555-5555-5555-5555-555555555555",
           unique_attr_key: null,
           description:
             "Day spas, massage centers, and wellness retreats in the Philippines.",
@@ -58,7 +58,7 @@ module.exports = {
           parent_id: null,
           name: "Adventure",
           type: "Category",
-          assigned_module: "Experiences",
+          assigned_module: "d3333333-3333-3333-3333-333333333333",
           unique_attr_key: null,
           description:
             "Outdoor adventure services like hiking, river rafting, and eco-camping.",
@@ -70,7 +70,7 @@ module.exports = {
           parent_id: null,
           name: "Restaurants",
           type: "Category",
-          assigned_module: "Food & Beverage",
+          assigned_module: "d6666666-6666-6666-6666-666666666666",
           unique_attr_key: null,
           description:
             "Local restaurants and dining establishments offering Filipino cuisine.",
@@ -82,7 +82,7 @@ module.exports = {
           parent_id: null,
           name: "Cultural Sites",
           type: "Category",
-          assigned_module: "Experiences",
+          assigned_module: "d3333333-3333-3333-3333-333333333333",
           unique_attr_key: null,
           description:
             "Heritage landmarks, museums, and cultural attractions in the region.",
@@ -94,7 +94,7 @@ module.exports = {
           parent_id: null,
           name: "Tours",
           type: "Category",
-          assigned_module: "Experiences",
+          assigned_module: "d3333333-3333-3333-3333-333333333333",
           unique_attr_key: null,
           description:
             "Guided tours, city tours, and outdoor excursions around Metro Manila and Rizal.",

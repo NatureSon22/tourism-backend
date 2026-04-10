@@ -10,7 +10,6 @@ module.exports = {
     await queryInterface.dropTable("categories");
     await queryInterface.dropTable("modules");
 
-    
     await queryInterface.createTable("modules", {
       id: {
         type: Sequelize.UUID,
@@ -75,8 +74,14 @@ module.exports = {
         allowNull: false,
       },
       assigned_module: {
-        type: Sequelize.STRING,
+        type: Sequelize.UUID,
         allowNull: true,
+        references: {
+          model: "modules",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "SET NULL",
       },
       unique_attr_key: {
         type: Sequelize.STRING,
