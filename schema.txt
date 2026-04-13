@@ -1,0 +1,69 @@
+listings_tb
+    - id                
+    - name              
+    - thumbnail             // Consider referencing media_id here
+    - basePrice
+    - merchantId
+    - category              // e.g., "Accommodation", "Activity" (for filtering)
+    - status                "Active" | "Hidden"
+    - highlights
+    - main_category
+    - email
+
+contacts_tb
+    - id
+    - type                  "Mobile" | "Landline"
+    - label                 // e.g., "Front Desk", "Reservations"
+    - listing_id
+    - number
+
+sections_tb
+    - id
+    - listing_id
+    - key
+    - title
+
+content_blocks_tb
+    - id
+    - section_id
+    - type                  "text" | "sub" | "img"
+    - body_text             
+    - body_html             // Consider choosing one format (e.g., Markdown) for consistency
+    - order                 // Critical for rendering blocks in correct sequence
+
+media_tb
+    - id
+    - src
+    - alt
+    - type                  "image" | "video"
+
+block_media_tb
+    - content_block_id
+    - media_id
+    - order                 // Ensures images in a gallery block stay in order
+
+addresses_tb
+    - id
+    - listing_id
+    - lat
+    - lng
+    - formatted_address     // Concatenated string for easy UI display
+    - region
+    - regionCode
+    - province
+    - province_code
+    - city
+    - city_code
+    - barangay
+    - street
+    - postal_code
+
+lat lang
+
+lat lang listing
+
+distance: compare(user, listing.coordinates)
+
+npx sequelize-cli db:migrate --config database/config/config.cjs --to 20260309085233-categories-and-listing.cjs
+
+C:\Users\ACER\Downloads\tourism-app-backend\database\migrations\20260309085233-categories-and-listing.cjs

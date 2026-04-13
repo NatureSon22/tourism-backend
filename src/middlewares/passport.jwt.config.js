@@ -25,8 +25,19 @@ const configurePassport = (db) => {
             u.email, 
             u.status, 
             u.is_super_admin,
-            cp.first_name,
-            cp.last_name
+            cp.username AS userName,
+            cp.first_name AS firstName,
+            cp.last_name AS lastName,
+            COALESCE(
+              cp.profile_picture_url,
+              (
+                SELECT m.media_path
+                FROM media m
+                WHERE m.entity_type = 'USER_PROFILE' AND m.entity_id = u.id
+                ORDER BY m.created_at DESC
+                LIMIT 1
+              )
+            ) AS profilePictureUrl
           FROM users u
           LEFT JOIN consumer_profile cp ON u.id = cp.user_id
           WHERE u.id = ?`,

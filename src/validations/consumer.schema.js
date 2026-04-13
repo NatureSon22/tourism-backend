@@ -10,10 +10,15 @@ export const getListingsSchema = z.object({
   radius: z.coerce.number().positive().default(50),
   page: z
     .preprocess(
-      (val) => (val ? Number(val) : 1), 
-      z.number().int().positive().default(1)
+      (val) => (val ? Number(val) : 1),
+      z.number().int().positive().default(1),
     )
     .catch(1),
+  moduleId: z.string().trim().optional(),
+});
+
+export const getListingDetailsSchema = z.object({
+  id: z.string().trim().min(1),
 });
 
 export const profilePictureSchema = z.object({

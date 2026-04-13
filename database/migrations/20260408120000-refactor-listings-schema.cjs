@@ -569,10 +569,70 @@ module.exports = {
         defaultValue: Sequelize.fn("NOW"),
       },
     });
+
+    // 7. Create Bookmarks Table (polymorphic: Listing or Forum)
+    await queryInterface.createTable("bookmarks", {
+      id: {
+        type: Sequelize.STRING,
+        defaultValue: Sequelize.UUIDV4,
+        primaryKey: true,
+        allowNull: false,
+      },
+      user_id: {
+        type: Sequelize.UUID,
+        allowNull: false,
+        references: {
+          model: "users",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "CASCADE",
+      },
+      bookmarkable_id: {
+        type: Sequelize.STRING,
+        allowNull: false,
+      },
+      bookmarkable_type: {
+        type: Sequelize.ENUM("Listing", "Forum"),
+        allowNull: false,
+      },
+      created_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn("NOW"),
+      },
+      updated_at: {
+        type: Sequelize.DATE,
+        allowNull: false,
+        defaultValue: Sequelize.fn("NOW"),
+      },
+    });
+
+    await queryInterface.addIndex("bookmarks", ["user_id"], {
+      name: "idx_bookmarks_user_id",
+    });
+
+    await queryInterface.addIndex(
+      "bookmarks",
+      ["bookmarkable_type", "bookmarkable_id"],
+      {
+        name: "idx_bookmarks_bookmarkable",
+      },
+    );
+
+    await queryInterface.addIndex(
+      "bookmarks",
+      ["user_id", "bookmarkable_type", "bookmarkable_id"],
+      {
+        unique: true,
+        name: "uq_bookmarks_user_target",
+      },
+    );
   },
 
   async down(queryInterface, Sequelize) {
     // Drop the new tables in reverse dependency order
+    await queryInterface.dropTable("bookmarks");
     await queryInterface.dropTable("bookings");
     await queryInterface.dropTable("block_media");
     await queryInterface.dropTable("content_blocks");

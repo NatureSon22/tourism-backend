@@ -8,6 +8,7 @@
     "start": "nodemon src/server.js",
     "dev": "node --watch src/server.js",
     "seed-all": "npx sequelize-cli db:seed:all --config database/config/config.cjs --seeders-path database/seeders",
+    "seed-undo-all": "npx sequelize-cli db:seed:undo:all --seeders-path database/seeders",
     "migrate-all": "npx sequelize-cli db:migrate --config database/config/config.cjs --migrations-path database/migrations",
     "migrate-undo-all": "npx sequelize-cli db:migrate:undo:all --config database/config/config.cjs --migrations-path database/migrations"
   },

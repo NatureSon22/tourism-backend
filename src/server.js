@@ -1,16 +1,15 @@
 import "dotenv/config";
 import http from "http";
 import app, { db } from "./config/app.js";
-import router from "./routes/router.js"; 
+import router from "./routes/router.js";
 import { initSocket } from "./util/socket.js";
 
 const PORT = process.env.PORT;
 
 async function startServer() {
-
   const httpServer = http.createServer(app);
 
-  initSocket(httpServer);
+  initSocket(httpServer, db);
   // Start listening for requests
   const server = httpServer.listen(PORT, () => {
     console.log("=".repeat(50));

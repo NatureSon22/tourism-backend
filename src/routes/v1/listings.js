@@ -32,7 +32,7 @@ export const getListings = catchAsync(async (req, res) => {
     SELECT 
       l.*${lat && lng ? distanceField : ""}
       , GROUP_CONCAT(DISTINCT c.name) AS category_names,
-      GROUP_CONCAT(DISTINCT c.category_type) AS category_types
+      GROUP_CONCAT(DISTINCT c.type) AS types
     FROM listings l
     LEFT JOIN listing_categories lc ON l.id = lc.listing_id
     LEFT JOIN categories c ON lc.category_id = c.id
@@ -56,7 +56,7 @@ export const getListings = catchAsync(async (req, res) => {
   }
   if (type) {
     havingConditions.push(
-      `SUM(CASE WHEN LOWER(c.category_type) = 'primary' AND LOWER(c.name) = LOWER(?) THEN 1 ELSE 0 END) > 0`,
+      `SUM(CASE WHEN LOWER(c.type) = 'primary' AND LOWER(c.name) = LOWER(?) THEN 1 ELSE 0 END) > 0`,
     );
     queryParams.push(type.trim());
   }
@@ -65,7 +65,7 @@ export const getListings = catchAsync(async (req, res) => {
     const placeholders = values.map(() => "LOWER(?)").join(", ");
 
     havingConditions.push(
-      `SUM(CASE WHEN LOWER(c.category_type) = 'secondary' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) > 0`,
+      `SUM(CASE WHEN LOWER(c.type) = 'secondary' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) > 0`,
     );
     queryParams.push(...values);
   }
@@ -74,9 +74,9 @@ export const getListings = catchAsync(async (req, res) => {
     const placeholders = values.map(() => "LOWER(?)").join(", ");
 
     havingConditions.push(
-      `SUM(CASE WHEN LOWER(c.category_type) = 'amenity' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) = ?`,
+      `SUM(CASE WHEN LOWER(c.type) = 'amenity' AND LOWER(c.name) IN (${placeholders}) THEN 1 ELSE 0 END) = ?`,
     );
-    queryParams.push(...values, values.length);
+    queryParams.push(...values, values.length); 
   }
   if (havingConditions.length > 0) {
     sqlQuery += ` HAVING ` + havingConditions.join(" AND ");
@@ -93,7 +93,7 @@ export const getListings = catchAsync(async (req, res) => {
       ? parseFloat(Number(item.distance).toFixed(2))
       : null,
     category_names: item.category_names ? item.category_names.split(",") : [],
-    category_types: item.category_types ? item.category_types.split(",") : [],
+    types: item.types ? item.types.split(",") : [],
   }));
 
   if (listings.length === 0) {

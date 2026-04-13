@@ -68,6 +68,10 @@ module.exports = {
       type: Sequelize.STRING(50),
       allowNull: false,
     },
+    profile_picture_url: {
+      type: Sequelize.TEXT,
+      allowNull: true,
+    },
     preferences: {
       type: Sequelize.ENUM('Hotel', 'Restaurant', 'Food_dining'),
     },
